@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: 'Unified orchestrator skill with poteto-mode built in: the single skill you invoke for both focused single-thread work and multi-role, cross-provider, multi-machine orchestration. Automatically loads Lauren Tan'\''s official pstack (poteto-mode) when installed, scales from single-session execution to contracted cross-provider delegation, places compute by headroom, and enforces independent verification. Never invoke /poteto-mode separately. Triggers on "/orchestrate", "be the orchestrator", "delegate this", or "orchestrate".'
+description: 'Unified orchestrator skill with poteto-mode built in: the single skill you invoke for both focused single-thread work and multi-role, cross-provider, multi-machine orchestration. Automatically loads Lauren Tan''s official pstack (poteto-mode) when installed, scales from single-session execution to contracted cross-provider delegation, places compute by headroom, and enforces independent verification. Never invoke /poteto-mode separately. Triggers on "/orchestrate", "be the orchestrator", "delegate this", or "orchestrate".'
 ---
 
 # orchestrate

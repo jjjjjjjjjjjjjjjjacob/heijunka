@@ -1,6 +1,6 @@
 ---
 name: heijunka-handoff
-description: 'Write and fulfil heijunka task contracts: hand a task to a heijunka role with a brief, a completion condition and required evidence; complete a task you own with evidence; or give a verdict on a task you verify. Use it before task_create, task_complete or verdict, and when heijunka mail contains a "--- heijunka task" contract.'
+description: 'Write and fulfil heijunka task contracts: hand a task to a heijunka role with a brief, a completion condition and required evidence; complete a task you own with evidence; or give a verdict on a task you verify. Use it before task_create, task_complete or verdict, and when heijunka mail contains a heijunka task contract.'
 ---
 
 # heijunka-handoff
