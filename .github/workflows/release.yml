@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   verify:
@@ -68,15 +69,20 @@ jobs:
     needs: build-platforms
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
+      # Pure OIDC Trusted Publishing: omit registry-url and NODE_AUTH_TOKEN so npm uses GitHub OIDC.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          registry-url: "https://registry.npmjs.org"
+          node-version: 24
+      - name: Ensure npm >= 11.5.1 for Trusted Publishing (OIDC)
+        run: npm install -g npm@latest && npm --version
       - run: bun install --frozen-lockfile
       - run: bun run bundle && ./bin/heijunka.js version
       - uses: actions/download-artifact@v4
@@ -100,17 +106,16 @@ jobs:
             echo "Tag v$TAG_VER does not match package.json version $PKG_VER" >&2
             exit 1
           fi
-      - name: Publish platform packages and heijunka to npm
+      - name: Publish platform packages and heijunka via npm Trusted Publishing (OIDC)
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true && '--dry-run' || '' }}
         run: |
           for id in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do
             echo "Publishing heijunka-$id $DRY_RUN"
-            (cd "npm/$id" && npm publish --access public $DRY_RUN)
+            (cd "npm/$id" && npm publish --provenance --access public $DRY_RUN)
           done
           echo "Publishing heijunka $DRY_RUN"
-          npm publish --access public $DRY_RUN
+          npm publish --provenance --access public $DRY_RUN
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
