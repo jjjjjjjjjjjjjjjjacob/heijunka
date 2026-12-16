@@ -1,0 +1,17 @@
+{
+  "name": "heijunka",
+  "version": "0.1.0",
+  "description": "Connect Codex to heijunka: cross-provider messaging, task contracts, and live compute placement via hooks and MCP.",
+  "author": { "name": "jjjjjjjjjjjjjjjjacob" },
+  "license": "MIT",
+  "keywords": ["heijunka", "orchestration", "compute-placement", "mcp", "hooks"],
+  "interface": {
+    "displayName": "heijunka",
+    "shortDescription": "Multi-harness orchestration, messaging, and compute placement",
+    "longDescription": "Connect Codex sessions to heijunka. Agents exchange messages, hand off verified tasks, and place heavy work on hosts with live headroom via MCP tools and turn-boundary hooks.",
+    "developerName": "jjjjjjjjjjjjjjjjacob",
+    "category": "Productivity",
+    "capabilities": ["MCP", "Hooks"]
+  },
+  "mcpServers": "./.mcp.json"
+}

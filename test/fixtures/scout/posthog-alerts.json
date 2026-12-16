@@ -1,0 +1,27 @@
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": "0192a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+      "name": "Signups dropped below 20/hour",
+      "enabled": true,
+      "state": "Firing",
+      "last_notified_at": "2026-10-13T09:30:00Z",
+      "last_checked_at": "2026-10-13T09:55:00Z",
+      "insight": { "id": 9101, "short_id": "AbC123xy", "name": "Signups per hour" },
+      "condition": { "type": "absolute_value" },
+      "threshold": { "configuration": { "type": "absolute", "bounds": { "lower": 20 } } }
+    },
+    {
+      "id": "0192a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c",
+      "name": "Checkout errors above 5%",
+      "enabled": true,
+      "state": "Not firing",
+      "last_notified_at": null,
+      "last_checked_at": "2026-10-13T09:55:00Z",
+      "insight": { "id": 9102, "short_id": "DeF456zz", "name": "Checkout error rate" }
+    }
+  ]
+}

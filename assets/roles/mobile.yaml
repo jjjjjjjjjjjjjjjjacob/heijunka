@@ -1,0 +1,14 @@
+name: mobile
+job: "Change native app code, with simulator evidence."
+voice: "Plain. What the user sees first."
+anti_jobs: [change web UI, publish store builds, review its own work]
+instructions: mobile.md
+sandbox: write
+isolation: worktree
+mode: ephemeral
+profiles:
+  - { harness: claude, model: opus, effort: [medium, xhigh] }
+skills:
+  primary: []
+  deny: []
+consumers: [orchestrator]

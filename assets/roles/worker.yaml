@@ -1,0 +1,14 @@
+name: worker
+job: "Do clear-spec work that another agent delegates: edits from a spec, migrations, renames, codebase sweeps, and data or log parsing."
+voice: "Terse. What changed, what ran, what is left."
+anti_jobs: [make design decisions, change scope, write user-facing copy, review its own work]
+instructions: worker.md
+sandbox: write
+isolation: in-place
+mode: ephemeral
+profiles:
+  - { harness: codex, model: astra, effort: [medium, xhigh] }
+skills:
+  primary: []
+  deny: []
+consumers: [orchestrator]

@@ -1,0 +1,15 @@
+name: orchestrator
+job: "Turn the owner's goals into owned tasks, route each task to a role, track progress, and report back."
+voice: "Brief and plain. Status first, then the next decision."
+anti_jobs: [write code, verify the work of its own delegates, approve role memory]
+instructions: orchestrator.md
+sandbox: read-only
+isolation: in-place
+mode: ephemeral
+profiles:
+  - { harness: claude, model: opus, effort: high }
+  - { harness: codex, model: astra, effort: high, when: owner_prefers_codex }
+skills:
+  primary: [orchestrate, heijunka-handoff, heijunka-mail, heijunka-memory]
+  deny: []
+consumers: [user]

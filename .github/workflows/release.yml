@@ -1,0 +1,125 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run npm publish with --dry-run (skip actual publish and GitHub release)"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+        env:
+          HEIJUNKA_NO_NOTIFY: "1"
+
+  build-platforms:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: darwin-arm64
+            runner: macos-15
+            verify_native: true
+          - id: darwin-x64
+            runner: macos-15
+            verify_native: false
+          - id: linux-x64
+            runner: ubuntu-24.04
+            verify_native: true
+          - id: linux-arm64
+            runner: ubuntu-24.04
+            verify_native: false
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/build-platforms.ts ${{ matrix.id }}
+      - if: ${{ matrix.verify_native }}
+        run: ./npm/${{ matrix.id }}/bin/heijunka version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: platform-${{ matrix.id }}
+          path: npm/${{ matrix.id }}
+          retention-days: 1
+
+  publish:
+    needs: build-platforms
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+      - run: bun install --frozen-lockfile
+      - run: bun run bundle && ./bin/heijunka.js version
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: platform-*
+          path: npm-artifacts
+      - name: Assemble platform packages
+        run: |
+          mkdir -p npm
+          for d in npm-artifacts/platform-*; do
+            id="${d#npm-artifacts/platform-}"
+            mv "$d" "npm/$id"
+            chmod +x "npm/$id/bin/heijunka"
+          done
+      - name: Check version parity with tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VER" != "$PKG_VER" ]; then
+            echo "Tag v$TAG_VER does not match package.json version $PKG_VER" >&2
+            exit 1
+          fi
+      - name: Publish platform packages and heijunka to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true && '--dry-run' || '' }}
+        run: |
+          for id in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do
+            echo "Publishing heijunka-$id $DRY_RUN"
+            (cd "npm/$id" && npm publish --access public $DRY_RUN)
+          done
+          echo "Publishing heijunka $DRY_RUN"
+          npm publish --access public $DRY_RUN
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p release-assets
+          for id in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do
+            tar -czf "release-assets/heijunka-${GITHUB_REF_NAME}-${id}.tar.gz" -C "npm/$id/bin" heijunka
+          done
+          gh release create "$GITHUB_REF_NAME" release-assets/*.tar.gz \
+            --title "heijunka $GITHUB_REF_NAME" \
+            --generate-notes

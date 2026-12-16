@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "heijunka": { "command": "heijunka", "args": ["mcp"] }
+  }
+}

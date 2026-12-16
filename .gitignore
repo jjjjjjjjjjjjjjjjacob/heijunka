@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.work/
+*.db
+*.db-wal
+*.db-shm
+# Platform packages: built by scripts/build-platforms.ts at release.
+npm/
+# Website build outputs & Vercel metadata.
+site/.next/
+site/out/
+site/node_modules/
+site/.vercel/
+.vercel/

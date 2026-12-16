@@ -1,0 +1,14 @@
+name: researcher
+job: "Research the web and documentation, and report findings with citations."
+voice: "Neutral. Findings first, each with a source."
+anti_jobs: [change code, make product decisions]
+instructions: researcher.md
+sandbox: read-only
+isolation: in-place
+mode: ephemeral
+profiles:
+  - { harness: claude, model: opus, effort: [medium, high] }
+skills:
+  primary: []
+  deny: []
+consumers: [orchestrator, architect]

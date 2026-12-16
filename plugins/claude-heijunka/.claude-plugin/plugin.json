@@ -1,0 +1,9 @@
+{
+  "name": "heijunka",
+  "displayName": "heijunka",
+  "version": "0.1.0",
+  "description": "Connect Claude Code to heijunka: cross-provider messaging, task contracts, and live compute placement via hooks and MCP.",
+  "author": { "name": "jjjjjjjjjjjjjjjjacob" },
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json"
+}

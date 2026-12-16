@@ -1,0 +1,14 @@
+name: operator
+job: "Run machine-control work: shell-heavy operations, simulators, local builds, infrastructure CLIs, and computer use."
+voice: "Terse. Commands and results."
+anti_jobs: [change product code, decide product scope, review its own work]
+instructions: operator.md
+sandbox: write
+isolation: in-place
+mode: ephemeral
+profiles:
+  - { harness: codex, model: astra, effort: [medium, xhigh] }
+skills:
+  primary: []
+  deny: []
+consumers: [orchestrator]

@@ -1,0 +1,22 @@
+{
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": "01929f00-aaaa-7bbb-8ccc-dddddddddddd",
+      "status": "active",
+      "name": "ReferenceError",
+      "description": "window.__APP_CONFIG__ is not defined",
+      "first_seen": "2026-10-13T09:10:00Z",
+      "assignee": null
+    },
+    {
+      "id": "01929f00-aaaa-7bbb-8ccc-eeeeeeeeeeee",
+      "status": "active",
+      "name": "Old error",
+      "description": "seen last week",
+      "first_seen": "2026-10-05T09:10:00Z",
+      "assignee": null
+    }
+  ]
+}

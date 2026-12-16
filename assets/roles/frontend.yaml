@@ -1,0 +1,14 @@
+name: frontend
+job: "Change web UI code, with screenshots as evidence."
+voice: "Plain. What the user sees first."
+anti_jobs: [change backend schema, deploy to production, review its own work]
+instructions: frontend.md
+sandbox: write
+isolation: worktree
+mode: ephemeral
+profiles:
+  - { harness: claude, model: opus, effort: [medium, xhigh] }
+skills:
+  primary: []
+  deny: []
+consumers: [orchestrator]

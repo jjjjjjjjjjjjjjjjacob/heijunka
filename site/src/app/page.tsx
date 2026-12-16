@@ -1,0 +1,310 @@
+import Link from "next/link";
+import { CodeBlock } from "@/components/code-block";
+import { FloorSim } from "@/components/floor-sim";
+import { InstallBar } from "@/components/install-bar";
+import { SITE } from "@/lib/site";
+
+const HARNESSES = [
+  { id: "claude", name: "Claude Code", run: "claude -p --output-format json", resume: "--resume" },
+  { id: "codex", name: "Codex", run: "codex exec --json", resume: "codex exec resume" },
+  { id: "agy", name: "Antigravity", run: "agy -p --output-format json --mode auto|plan", resume: "--resume" },
+  { id: "opencode", name: "OpenCode", run: "opencode run --format json", resume: "--session" },
+  { id: "pi", name: "Pi", run: "pi -p --mode json", resume: "--session" },
+] as const;
+
+const VIEWS = [
+  { key: "1", name: "Graph", body: "Hosts, agents, tasks, leases and mail as one live force graph." },
+  { key: "2", name: "3D Space", body: "The same fleet in 3D. Drag to orbit, scroll to zoom, click to inspect." },
+  { key: "3", name: "Flow & Metrics", body: "A Gantt of every run per host, warm-pool hits and telemetry samples." },
+  { key: "4", name: "Diagnose & Tune", body: "A refusal heatmap, host skew, kind mis-sizing and AIMD governor caps." },
+  { key: "5", name: "Work & Projects", body: "Task briefs in plain words, git branches, live sessions and local CLI processes, by project." },
+] as const;
+
+function Section({ id, owner, title, children, aside }: { id: string; owner: string; title: string; children: React.ReactNode; aside: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="border-t border-rule">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-10 px-5 py-16 md:px-8 md:py-20 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
+          <p className="font-mono text-[12px] text-mute">{owner}</p>
+          <h2 id={`${id}-title`} className="wide mt-3 text-[1.875rem] font-bold leading-[1.05] tracking-[-0.01em] md:text-[2.25rem]">
+            {title}
+          </h2>
+          <div className="mt-5 grid gap-4 text-[15px] leading-relaxed text-graphite">{children}</div>
+        </div>
+        <div className="grid min-w-0 content-start gap-4 lg:col-span-7">{aside}</div>
+      </div>
+    </section>
+  );
+}
+
+function Facts({ items }: { items: React.ReactNode[] }) {
+  return (
+    <ul className="grid gap-2.5 border-l border-ink pl-4">
+      {items.map((item, i) => (
+        <li key={i}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+function More({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="plate w-fit border-b border-ink pb-0.5 text-ink hover:border-transparent">
+      {children}
+    </Link>
+  );
+}
+
+export default function Home() {
+  return (
+    <main>
+      <section className="mx-auto max-w-[1240px] px-5 pb-12 pt-16 md:px-8 md:pb-14 md:pt-24">
+        <h1 className="wide text-balance text-[clamp(2.4rem,6.6vw,5.5rem)] font-extrabold leading-[0.93] tracking-[-0.025em]">{SITE.tagline}</h1>
+        <div className="mt-10 grid grid-cols-1 items-end gap-8 md:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-14">
+          <p className="max-w-[54ch] text-[17px] leading-relaxed text-graphite md:text-lg">
+            heijunka is a headless, harness-agnostic CLI. It orchestrates Claude Code, Codex, Antigravity, OpenCode and Pi, carries mail between them, and starts
+            heavy work only on the machine that has room for it. No daemon, no control plane.
+          </p>
+          <InstallBar />
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-[1240px] px-5 md:px-8">
+        <FloorSim />
+        <p className="mt-3 text-[13px] text-mute">
+          The panel runs a port of{" "}
+          <a href={`${SITE.github}/blob/main/src/hosts/admission.ts`} className="underline decoration-rule underline-offset-2 hover:text-ink" rel="noreferrer">
+            src/hosts/admission.ts
+          </a>{" "}
+          with its default costs and limits. The sample hosts are fixed readings, not live telemetry.
+        </p>
+      </div>
+
+      <div className="mt-16 md:mt-24">
+        <Section
+          id="placement"
+          owner="heijunka run · hosts · lease"
+          title="Live compute placement"
+          aside={
+            <>
+              <CodeBlock
+                title="terminal"
+                code={`# A full suite from uncommitted edits, on whichever host has room
+heijunka run --kind heavy --snapshot -- bun test
+
+# A targeted check on one commit; it runs beside a landing
+heijunka run --kind check --commit HEAD -- bun test src/hosts
+
+# A second full gate waits for the first instead of piling on
+heijunka run --kind heavy --gate --wait=30m -- bun run check`}
+              />
+              <CodeBlock
+                title="~/.config/heijunka/fleet.yaml"
+                code={`hosts:
+  - name: workstation
+    ssh: workstation
+    role: worker
+    caps: { heavy: 4, check: 10 }
+  - name: linux-worker
+    ssh: linux-worker
+    role: worker
+    tags: [docker, linux]
+  - name: laptop
+    ssh: null          # this machine
+    role: interactive`}
+              />
+            </>
+          }
+        >
+          <p>
+            Before a unit of work starts, heijunka reads every host: load1, cores, available memory, kernel memory pressure, swap paging and booted
+            simulators. A host admits the work only if it still keeps headroom after it. The host with the most headroom gets the work, with a bias toward
+            worker hosts over interactive ones.
+          </p>
+          <Facts
+            items={[
+              <>Stale swap at 0 pages/s does not block. Paging above 64 pages/s refuses all work. Swap growth of 1 page/s refuses heavy and sim work.</>,
+              <>Full gates run one per host. Landings go first. Checks keep flowing beside them.</>,
+              <>
+                <code className="text-[0.86em] text-ink">--snapshot</code> and <code className="text-[0.86em] text-ink">--commit</code> run in a warm worktree pool on the chosen host. When
+                stdin closes, every process group of the run stops.
+              </>,
+              <>
+                <code className="text-[0.86em] text-ink">exit 75</code> means no host has room, and the error names each host and cause. <code className="text-[0.86em] text-ink">exit 69</code>{" "}
+                means the command never started.
+              </>,
+            ]}
+          />
+          <More href="/docs/placement">Admission math</More>
+        </Section>
+
+        <Section
+          id="harnesses"
+          owner="policy.yaml › adapters"
+          title="Modular harnesses"
+          aside={
+            <>
+              <div className="min-w-0 overflow-x-auto border border-rule bg-sheet">
+                <table className="w-full text-left text-[13px]">
+                  <caption className="sr-only">Built-in harness adapters and their headless commands</caption>
+                  <thead>
+                    <tr className="border-b border-rule">
+                      <th scope="col" className="plate px-4 py-2.5 text-mute">
+                        Harness
+                      </th>
+                      <th scope="col" className="plate px-4 py-2.5 text-mute">
+                        Headless run
+                      </th>
+                      <th scope="col" className="plate px-4 py-2.5 text-mute">
+                        Resume
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {HARNESSES.map((h) => (
+                      <tr key={h.id} className="border-b border-rule last:border-0">
+                        <th scope="row" className="whitespace-nowrap px-4 py-2.5 font-medium">
+                          {h.name} <span className="font-mono text-[11px] font-normal text-mute">{h.id}</span>
+                        </th>
+                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[12px]">{h.run}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[12px] text-graphite">{h.resume}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <CodeBlock
+                title="~/.config/heijunka/policy.yaml"
+                code={`adapters:
+  my-agent:
+    command: my-agent-cli
+    args: ["run"]
+    prompt_mode: stdin          # stdin | arg
+    model_flag: "--model"
+    effort_flag: "--effort"
+    resume_flag: "--session"
+    output_format: json         # text | json | jsonl
+    session_id_field: session_id
+    result_field: result`}
+              />
+            </>
+          }
+        >
+          <p>
+            Five harnesses ship as adapters. Each one runs headless, reports its session id and resumes it. Any other command-line agent joins with a few lines
+            of YAML. You write no TypeScript.
+          </p>
+          <Facts
+            items={[
+              <>
+                Mail crosses providers. A Codex agent and a Claude Code agent share one SQLite inbox through <code className="text-[0.86em] text-ink">heijunka mcp</code> and
+                turn-boundary hooks.
+              </>,
+              <>Memory has three Markdown layers: role, project, and role × project.</>,
+              <>A task carries a contract: a brief, a done-when condition, the evidence it needs, a worktree and an independent verifier.</>,
+            ]}
+          />
+          <More href="/docs/harnesses">Adapter reference</More>
+        </Section>
+
+        <Section
+          id="orchestrate"
+          owner="/orchestrate · heijunka pstack"
+          title={"One /orchestrate, upstream pstack"}
+          aside={
+            <>
+              <CodeBlock
+                title="terminal"
+                code={`# Show the steps, then run them: clone the pinned cursor/plugins,
+# install pstack@cursor-plugins, write the model sheets
+heijunka pstack install
+heijunka pstack install --yes
+
+# Rewrite pstack-models.md from your heijunka policy
+heijunka pstack sync`}
+              />
+              <CodeBlock
+                title="inside any session"
+                code={`/orchestrate
+
+# or hand off a contracted task from the shell
+heijunka send backend --task \\
+  --done-when "bun test passes on a clean tree" \\
+  --evidence test-output,diff \\
+  "Add retry with backoff to the webhook sender"`}
+              />
+            </>
+          }
+        >
+          <p>
+            Type <code className="text-[0.86em] text-ink">/orchestrate</code> once. It loads poteto-mode from pstack when pstack is installed. A focused task runs in the
+            session. A larger goal splits into contracted tasks across roles, providers and machines. Each write task closes only after an independent reviewer
+            passes it.
+          </p>
+          <Facts
+            items={[
+              <>
+                pstack comes from its upstream,{" "}
+                <a href={SITE.pstack} className="underline decoration-rule underline-offset-2 hover:text-ink" rel="noreferrer">
+                  cursor/plugins
+                </a>
+                , by Lauren Tan (@poteto). heijunka pins a reviewed commit, v0.15.51.
+              </>,
+              <>Claude Code gets the official plugin. Codex, agy, OpenCode and Pi get the upstream skills plus a short runtime adapter doc each.</>,
+              <>The pstack model sheets follow your heijunka policy, for every runtime.</>,
+            ]}
+          />
+          <More href="/docs/harnesses#pstack">pstack setup</More>
+        </Section>
+
+        <Section
+          id="floor"
+          owner="heijunka ui"
+          title="A visible floor"
+          aside={
+            <>
+              <ol className="border border-rule bg-sheet">
+                {VIEWS.map((v) => (
+                  <li key={v.key} className="grid grid-cols-[2.5rem_1fr] gap-x-2 border-b border-rule px-4 py-3 last:border-0 sm:grid-cols-[2.5rem_11rem_1fr]">
+                    <kbd className="font-mono text-[12px] text-mute">{v.key}</kbd>
+                    <span className="font-medium">{v.name}</span>
+                    <span className="col-start-2 text-[13.5px] text-graphite sm:col-start-3">{v.body}</span>
+                  </li>
+                ))}
+              </ol>
+              <CodeBlock
+                title="terminal"
+                code={`heijunka ui --open        # http://127.0.0.1:4820
+heijunka ui --install     # keep it running: launchd or systemd --user`}
+              />
+            </>
+          }
+        >
+          <p>
+            <code className="text-[0.86em] text-ink">heijunka ui</code> serves a local dashboard over live server-sent events. One background loop polls the fleet, so every
+            open tab shares one SSH mux. Keys 1 to 5 switch views.
+          </p>
+          <Facts
+            items={[
+              <>Diagnose & Tune maps the last hour of refusals by caller and cause, beside each AIMD governor&apos;s live cap.</>,
+              <>Work & Projects groups tasks, branches, sessions and processes by project, in plain words.</>,
+              <>It binds to 127.0.0.1 by default.</>,
+            ]}
+          />
+          <More href="/docs/cli#ui">Dashboard reference</More>
+        </Section>
+      </div>
+
+      <section aria-labelledby="status-title" className="border-t border-rule">
+        <div className="mx-auto grid max-w-[1240px] gap-4 px-5 py-12 md:grid-cols-12 md:px-8">
+          <h2 id="status-title" className="plate text-mute md:col-span-5">
+            Status
+          </h2>
+          <p className="max-w-[60ch] text-[15px] leading-relaxed md:col-span-7">
+            Local + SSH today. Opt-in cloud telemetry relay for anywhere floor visibility is planned after v0.1 local proof.
+          </p>
+        </div>
+      </section>
+    </main>
+  );
+}

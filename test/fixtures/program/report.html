@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Version 3 · heijunka</title>
+<style>
+:root { color-scheme: light dark; --bg: #fafaf9; --fg: #1c1917; --muted: #78716c; --card: #ffffff; --line: #e7e5e4; --accent: #2563eb; --ok: #15803d; --bad: #b91c1c; --warn: #fef3c7; --warn-fg: #92400e; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --card: #292524; --line: #44403c; --accent: #60a5fa; --ok: #4ade80; --bad: #f87171; --warn: #451a03; --warn-fg: #fcd34d; } }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1200px; padding: 24px; background: var(--bg); color: var(--fg); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+h1 { margin: 0 0 4px; font-size: 26px; } h2 { margin: 32px 0 12px; font-size: 19px; border-bottom: 1px solid var(--line); padding-bottom: 4px; } h3 { margin: 20px 0 8px; font-size: 16px; } h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+code, pre { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.goal { margin: 0 0 6px; font-size: 15px; } .meta, .facts, .who, .empty { color: var(--muted); }
+.hosts, .counts { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; } .chip.ok { color: var(--ok); } .chip.bad { color: var(--bad); }
+.counts li { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+.banner { background: var(--warn); color: var(--warn-fg); border-radius: 6px; padding: 8px 12px; margin: 6px 0; }
+.decision, .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0 0 8px; }
+.decision .question { font-size: 15px; font-weight: 600; margin: 0 0 4px; } .decision p { margin: 2px 0; }
+.command { margin: 6px 0 0; padding: 6px 8px; background: var(--bg); border-radius: 4px; white-space: pre-wrap; }
+.columns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; } details .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+.col { min-width: 0; } .n { font-weight: normal; }
+.card p { margin: 2px 0; overflow-wrap: anywhere; } .card .id { display: flex; gap: 6px; align-items: center; }
+.badge { background: var(--bad); color: #fff; border-radius: 4px; padding: 0 6px; font-size: 11px; }
+.warn { color: var(--warn-fg); }
+table { width: 100%; border-collapse: collapse; margin: 0 0 8px; } th, td { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; } td.on { color: var(--ok); } td.git { font-style: italic; } td.none, td.na, td.undone { color: var(--muted); }
+summary { cursor: pointer; color: var(--muted); margin: 8px 0; }
+footer { margin-top: 40px; color: var(--muted); }
+@media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+<h1>Version 3</h1>
+<p class="goal">Ship programs and progress reports.</p>
+<p class="meta">Program <code>v3</code> · active · Generated 2026-10-19 17:00 UTC</p>
+<ul class="hosts"><li class="chip ok">mac-a · v8</li><li class="chip ok">mac-b · v8</li><li class="chip bad">mac-c: unreachable (ssh exit 255)</li></ul>
+<p class="banner">⚠ mac-c did not answer (unreachable (ssh exit 255)). Its tasks show as Unknown.</p>
+<ul class="counts"><li><b>2</b> open decisions</li><li><b>1</b> queued</li><li><b>1</b> working</li><li><b>1</b> in review</li><li><b>1</b> blocked</li><li><b>1</b> done</li><li><b>1</b> dropped</li><li><b>1</b> unknown</li></ul>
+</header>
+<main>
+<section id="decisions">
+<h2>Open owner decisions</h2>
+<article class="decision">
+<p class="question">Task 4 failed verification 3 times. Decide: give more context, change the owner, or drop the task.</p>
+<p class="recommend"><i>No recommendation yet.</i></p>
+<p class="facts">workstream <code>api</code> · task <code>00000004</code> · asked by heijunka · 7h ago · on mac-a</p>
+<pre class="command">heijunka program answer 00000001 "&lt;answer&gt;"</pre>
+</article>
+<article class="decision">
+<p class="question">Ship the web page before the API?</p>
+<p class="recommend">Recommended: <b>No. Ship the API first.</b></p>
+<p class="facts">workstream <code>web</code> · asked by orchestrator@heijunka · 6h ago · on mac-a</p>
+<pre class="command">heijunka program answer 00000002 "&lt;answer&gt;"</pre>
+</article>
+</section>
+<section id="board">
+<h2>Board</h2>
+<div class="stream">
+<h3>API <code>api</code></h3>
+<div class="columns"><div class="col col-queued"><h4>Queued <span class="n">1</span></h4><article class="card"><p class="id"><code>00000001</code></p><p class="brief">Find the Bun SQLite read-only flags.</p><p class="who">researcher@heijunka · mac-a</p></article></div><div class="col col-working"><h4>Working <span class="n">1</span></h4><article class="card"><p class="id"><code>00000002</code> <span class="badge">fix 1</span></p><p class="brief">Write the snapshot &lt;script&gt;alert(1)&lt;/script&gt; builder.</p><p class="who">backend@heijunka · mac-a</p></article></div><div class="col col-in_review"><h4>In review <span class="n">0</span></h4></div><div class="col col-blocked"><h4>Blocked <span class="n">1</span></h4><article class="card"><p class="id"><code>00000004</code> <span class="badge">fix 3</span></p><p class="brief">Merge two hubs.</p><p class="who">backend@heijunka · mac-a</p></article></div><div class="col col-done"><h4>Done <span class="n">1</span></h4><article class="card"><p class="id"><code>00000005</code></p><p class="brief">Add migration v8.</p><p class="who">backend@heijunka · mac-a</p></article></div></div>
+</div>
+<div class="stream">
+<h3>Web <code>web</code></h3>
+<div class="columns"><div class="col col-queued"><h4>Queued <span class="n">0</span></h4></div><div class="col col-working"><h4>Working <span class="n">0</span></h4></div><div class="col col-in_review"><h4>In review <span class="n">1</span></h4><article class="card"><p class="id"><code>00000003</code></p><p class="brief">Render the board.</p><p class="who">frontend@heijunka · mac-b</p></article></div><div class="col col-blocked"><h4>Blocked <span class="n">0</span></h4></div><div class="col col-done"><h4>Done <span class="n">0</span></h4></div></div>
+<details><summary>Dropped (1) · Unknown (1)</summary><div class="columns"><div class="col col-dropped"><h4>Dropped <span class="n">1</span></h4><article class="card"><p class="id"><code>00000006</code></p><p class="brief">Draw the page in React.</p><p class="who">frontend@heijunka · mac-a</p></article></div><div class="col col-unknown"><h4>Unknown <span class="n">1</span></h4><article class="card"><p class="id"><code>00000007</code></p><p class="brief">No reachable hub holds this task.</p><p class="warn">⚠ mac-c is unreachable</p></article></div></div></details>
+</div>
+</section>
+<section id="landing">
+<h2>Review and landing</h2>
+<h3>API <code>api</code></h3>
+<table><thead><tr><th>Task</th><th>Owner</th><th>Verdict</th><th>built</th><th>reviewed</th><th>merged</th><th>dev</th><th>live</th></tr></thead>
+<tbody><tr><td><code>00000001</code> Find the Bun SQLite read-only flags.</td><td>researcher@heijunka</td><td>—</td><td class="none">—</td><td class="na">n/a</td><td class="none">—</td><td class="none">—</td><td class="none">—</td></tr>
+<tr><td><code>00000002</code> Write the snapshot &lt;script&gt;alert(1)&lt;/script&gt; builder.</td><td>backend@heijunka</td><td>—</td><td class="undone" title="fail: No test. · task on mac-a"><s>2026-10-19 11:00</s><br>taken back</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td></tr>
+<tr><td><code>00000004</code> Merge two hubs.</td><td>backend@heijunka</td><td>fail</td><td class="undone" title="fail: The merge drops events. · task on mac-a"><s>2026-10-19 17:00</s><br>taken back</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td></tr>
+<tr><td><code>00000005</code> Add migration v8.</td><td>backend@heijunka</td><td>pass · reviewer@heijunka · aaaaaaaa</td><td class="on" title="task on mac-a">2026-10-19 12:00<br>heijunka/t5 aaaaaaaa</td><td class="on" title="pass: The tables match the plan. · task on mac-a">2026-10-19 13:00<br>heijunka/t5 aaaaaaaa</td><td class="on git" title="git on mac-a">2026-10-19 17:00<br>integration/api aaaaaaaa</td><td class="on" title="manual on mac-a">2026-10-19 14:00<br>staging</td><td class="on" title="manual on mac-a">2026-10-19 15:00<br>prod https://example.com/deploys/42</td></tr></tbody></table>
+<h3>Web <code>web</code></h3>
+<table><thead><tr><th>Task</th><th>Owner</th><th>Verdict</th><th>built</th><th>reviewed</th><th>merged</th><th>dev</th><th>live</th></tr></thead>
+<tbody><tr><td><code>00000003</code> Render the board.</td><td>frontend@heijunka</td><td>—</td><td class="on" title="task on mac-b">2026-10-19 18:00<br>heijunka/t3 eeeeeeee</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td></tr>
+<tr><td><code>00000006</code> Draw the page in React.</td><td>frontend@heijunka</td><td>failed</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td></tr>
+<tr><td><code>00000007</code> <span class="warn" title="mac-c is unreachable">⚠</span> (unknown)</td><td>—</td><td>—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td></tr></tbody></table>
+</section>
+<section id="live">
+<h2>What is live where</h2>
+<h3>Live</h3>
+<h4>prod</h4><ul><li><code>00000005</code> Add migration v8.</li></ul>
+<h3>On dev</h3>
+<h4>staging</h4><ul><li><code>00000005</code> Add migration v8.</li></ul>
+<h3>Merged</h3>
+<h4>Merged into integration/api</h4><ul><li><code>00000005</code> Add migration v8.</li></ul>
+</section>
+<section id="answered"><details><summary>Answered and dropped decisions (1)</summary>
+<article class="decision closed"><p class="question">Use SQLite for the hub?</p><p>Answer: <b>Yes.</b></p><p class="facts">answered by user · 4h ago · on mac-a</p></article>
+</details></section>
+</main>
+<footer id="sources">
+<h2>Sources</h2>
+<table><thead><tr><th>Host</th><th>Status</th><th>Schema</th><th>Snapshot (UTC)</th></tr></thead><tbody><tr><td>mac-a</td><td>ok</td><td>8</td><td>2026-10-19 17:00</td></tr><tr><td>mac-b</td><td>ok</td><td>8</td><td>2026-10-19 17:00</td></tr><tr><td>mac-c</td><td>unreachable (ssh exit 255)</td><td>—</td><td>—</td></tr></tbody></table>
+<p>Integration refs: program: <code>integration/v3</code> · api: <code>integration/api</code></p>
+<ul><li>mac-a · heijunka · <code>integration/api</code> at <code>cccccccc</code></li><li>mac-a · heijunka · <code>integration/v3</code> at <code>dddddddd</code></li></ul>
+<p>Made by: <code>heijunka report --program v3 --html v3.html --remote mac-b --remote mac-c</code></p>
+</footer>
+</body>
+</html>

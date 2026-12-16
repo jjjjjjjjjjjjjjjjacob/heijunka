@@ -1,0 +1,8 @@
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "heijunka hook SessionStart --harness claude", "timeout": 10 }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "heijunka hook UserPromptSubmit --harness claude", "timeout": 5 }] }],
+    "PostToolUse": [{ "hooks": [{ "type": "command", "command": "heijunka hook PostToolUse --harness claude", "timeout": 5 }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "heijunka hook Stop --harness claude", "timeout": 5 }] }]
+  }
+}

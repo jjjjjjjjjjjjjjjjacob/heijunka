@@ -1,0 +1,4 @@
+[
+  { "createdAt": "2026-10-13T09:15:00Z", "databaseId": 18233001, "displayTitle": "Bump zod", "url": "https://github.com/acme/app/actions/runs/18233001", "workflowName": "CI" },
+  { "createdAt": "2026-10-10T08:00:00Z", "databaseId": 18100000, "displayTitle": "Old failure", "url": "https://github.com/acme/app/actions/runs/18100000", "workflowName": "CI" }
+]

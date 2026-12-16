@@ -1,0 +1,60 @@
+[
+  [
+    {
+      "id": "26250232373",
+      "unread": true,
+      "reason": "review_requested",
+      "updated_at": "2026-10-13T09:59:02Z",
+      "last_read_at": null,
+      "subject": {
+        "title": "Add the scout role",
+        "url": "https://api.github.com/repos/acme/app/pulls/21",
+        "latest_comment_url": "https://api.github.com/repos/acme/app/issues/comments/6103952275",
+        "type": "PullRequest"
+      },
+      "repository": { "id": 1, "name": "app", "full_name": "acme/app", "html_url": "https://github.com/acme/app" },
+      "url": "https://api.github.com/notifications/threads/26250232373",
+      "subscription_url": "https://api.github.com/notifications/threads/26250232373/subscription"
+    },
+    {
+      "id": "26250230001",
+      "unread": true,
+      "reason": "mention",
+      "updated_at": "2026-10-13T09:40:00Z",
+      "last_read_at": null,
+      "subject": {
+        "title": "Login fails on Android 16",
+        "url": "https://api.github.com/repos/acme/app/issues/88",
+        "latest_comment_url": "https://api.github.com/repos/acme/app/issues/comments/6103900000",
+        "type": "Issue"
+      },
+      "repository": { "id": 1, "name": "app", "full_name": "acme/app", "html_url": "https://github.com/acme/app" },
+      "url": "https://api.github.com/notifications/threads/26250230001",
+      "subscription_url": "https://api.github.com/notifications/threads/26250230001/subscription"
+    }
+  ],
+  [
+    {
+      "id": "26250229999",
+      "unread": true,
+      "reason": "subscribed",
+      "updated_at": "2026-10-13T09:30:00Z",
+      "last_read_at": null,
+      "subject": { "title": "Release v2.0.0", "url": "https://api.github.com/repos/acme/lib/releases/1", "latest_comment_url": null, "type": "Release" },
+      "repository": { "id": 2, "name": "lib", "full_name": "acme/lib", "html_url": "https://github.com/acme/lib" },
+      "url": "https://api.github.com/notifications/threads/26250229999",
+      "subscription_url": "https://api.github.com/notifications/threads/26250229999/subscription"
+    },
+    {
+      "id": "26250229000",
+      "unread": true,
+      "reason": "ci_activity",
+      "updated_at": "2026-10-13T09:20:00Z",
+      "last_read_at": null,
+      "subject": { "title": "CI workflow run failed for main branch", "url": null, "latest_comment_url": null, "type": "CheckSuite" },
+      "repository": { "id": 1, "name": "app", "full_name": "acme/app", "html_url": "https://github.com/acme/app" },
+      "url": "https://api.github.com/notifications/threads/26250229000",
+      "subscription_url": "https://api.github.com/notifications/threads/26250229000/subscription"
+    }
+  ]
+]

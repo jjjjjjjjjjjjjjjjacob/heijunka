@@ -1,0 +1,12 @@
+{
+  "name": "heijunka",
+  "interface": { "displayName": "heijunka" },
+  "plugins": [
+    {
+      "name": "heijunka",
+      "source": { "source": "local", "path": "./plugins/codex-heijunka" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

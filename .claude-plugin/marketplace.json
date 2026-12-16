@@ -1,0 +1,16 @@
+{
+  "name": "heijunka",
+  "owner": {
+    "name": "jjjjjjjjjjjjjjjjacob"
+  },
+  "metadata": {
+    "description": "heijunka: multi-harness orchestration, cross-provider messaging, and live compute placement across machines."
+  },
+  "plugins": [
+    {
+      "name": "heijunka",
+      "source": "./plugins/claude-heijunka",
+      "description": "Connect Claude Code to heijunka for cross-provider messaging, task contracts, and live compute placement."
+    }
+  ]
+}

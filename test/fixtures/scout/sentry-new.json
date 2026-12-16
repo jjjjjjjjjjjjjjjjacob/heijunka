@@ -1,0 +1,18 @@
+[
+  {
+    "id": "6012345678",
+    "shortId": "APP-3K",
+    "title": "TypeError: Cannot read properties of undefined (reading 'id')",
+    "culprit": "app/screens/profile.tsx in ProfileScreen",
+    "permalink": "https://acme.sentry.io/issues/6012345678/",
+    "level": "error",
+    "status": "unresolved",
+    "substatus": "new",
+    "firstSeen": "2026-10-13T09:50:12.123000Z",
+    "lastSeen": "2026-10-13T09:58:40.000000Z",
+    "count": "42",
+    "userCount": 17,
+    "project": { "id": "4501", "name": "app", "slug": "app" },
+    "metadata": { "type": "TypeError", "value": "Cannot read properties of undefined (reading 'id')" }
+  }
+]

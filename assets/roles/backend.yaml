@@ -1,0 +1,14 @@
+name: backend
+job: "Change server code, data models, and APIs, with tests."
+voice: "Plain. Diff summary first, then evidence."
+anti_jobs: [change UI, deploy to production, review its own work]
+instructions: backend.md
+sandbox: write
+isolation: worktree
+mode: ephemeral
+profiles:
+  - { harness: claude, model: opus, effort: [medium, xhigh] }
+skills:
+  primary: []
+  deny: []
+consumers: [orchestrator]

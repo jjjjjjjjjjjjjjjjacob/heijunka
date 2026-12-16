@@ -1,0 +1,71 @@
+{
+  "name": "heijunka",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Headless, harness-agnostic agent orchestration, cross-provider messaging, and live compute placement across machines",
+  "homepage": "https://heijunka.ai",
+  "bin": {
+    "heijunka": "bin/heijunka.js"
+  },
+  "scripts": {
+    "heijunka": "bun src/cli/main.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build": "bun build --compile --minify --bytecode src/cli/main.ts --outfile dist/heijunka",
+    "link": "bun run build && mkdir -p ~/.local/bin && ln -sf \"$PWD/dist/heijunka\" ~/.local/bin/heijunka",
+    "check": "bun run typecheck && bun test",
+    "bundle": "bun build src/cli/main.ts --target bun --minify --outfile dist/heijunka.js",
+    "pack:dry": "bun run bundle && npm pack --dry-run",
+    "e2e": "bun run build && ./dist/heijunka e2e roundtrip",
+    "build:platforms": "bun scripts/build-platforms.ts"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.8.1",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.6",
+    "bun": "1.4.2"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "typescript": "^7.0.2"
+  },
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.3"
+  },
+  "files": [
+    "bin/",
+    "dist/heijunka.js",
+    "plugins/",
+    "skills/",
+    ".claude-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jjjjjjjjjjjjjjjjacob/heijunka.git"
+  },
+  "keywords": [
+    "heijunka",
+    "orchestration",
+    "compute-placement",
+    "claude-code",
+    "codex",
+    "opencode",
+    "antigravity",
+    "mcp",
+    "pstack",
+    "multi-agent"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "optionalDependencies": {
+    "heijunka-darwin-arm64": "0.1.0",
+    "heijunka-darwin-x64": "0.1.0",
+    "heijunka-linux-x64": "0.1.0",
+    "heijunka-linux-arm64": "0.1.0"
+  }
+}

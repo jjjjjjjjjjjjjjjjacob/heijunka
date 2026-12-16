@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #eceee9;
+  --color-sheet: #f6f7f4;
+  --color-ink: #111316;
+  --color-graphite: #474c54;
+  --color-mute: #5f656d;
+  --color-rule: #c6cbc3;
+
+  --color-panel: #15181b;
+  --color-panel-2: #1b1f23;
+  --color-panel-line: #2c3237;
+  --color-panel-ink: #dde2db;
+  --color-panel-dim: #8a929a;
+
+  /* Andon lamps: color means admission state and nothing else. */
+  --color-go: #34c27a;
+  --color-hold: #f2b51d;
+  --color-stop: #f0503f;
+  --color-go-ink: #127443;
+  --color-stop-ink: #b3261e;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+    font-variation-settings: "wdth" 87.5;
+  }
+}
+
+@utility wide {
+  font-variation-settings: "wdth" 125;
+}
+
+@utility semiwide {
+  font-variation-settings: "wdth" 112;
+}
+
+/* Machine-plate label: expanded caps at small size. */
+@utility plate {
+  font-variation-settings: "wdth" 112;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* Measured load: a hatched block, because it is read from the kernel, not reserved. */
+@utility hatch {
+  background-image: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

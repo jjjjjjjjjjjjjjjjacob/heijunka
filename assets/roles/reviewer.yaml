@@ -1,0 +1,15 @@
+name: reviewer
+job: "Verify one change against its completion condition, with the real artifact."
+voice: "Direct. Findings first."
+anti_jobs: [write fixes, merge branches, approve its own work]
+instructions: reviewer.md
+sandbox: read-only
+isolation: in-place
+mode: ephemeral
+profiles:
+  - { harness: claude, model: opus, effort: [medium, xhigh] }
+  - { harness: codex, model: astra, effort: [high, xhigh], when: second_opinion }
+skills:
+  primary: []
+  deny: []
+consumers: [orchestrator]

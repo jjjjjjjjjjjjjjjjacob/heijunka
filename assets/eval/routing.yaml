@@ -1,0 +1,93 @@
+# Routing evaluation set: brief -> expected role and harness (effort is a range).
+# `heijunka route --eval` runs each brief through the full router and reports agreement.
+# Target: 85% or more on role and harness. Uses the nine starter roles.
+- brief: Add a `deleted_at` column to the users table and backfill it in a migration.
+  role: backend
+  harness: claude
+- brief: The /api/matches endpoint returns 500 when the cursor is empty. Fix it and add a regression test.
+  role: backend
+  harness: claude
+- brief: Write a Convex query that lists events by city with pagination.
+  role: backend
+  harness: claude
+- brief: Rate-limit the password reset mutation to 5 calls per hour per user.
+  role: backend
+  harness: claude
+- brief: Build the settings page with toggles for email and push notifications in the web app.
+  role: frontend
+  harness: claude
+- brief: The pricing table overflows on narrow screens in the web app. Fix the layout.
+  role: frontend
+  harness: claude
+- brief: Add a loading skeleton to the dashboard cards in the admin web app.
+  role: frontend
+  harness: claude
+- brief: Add pull-to-refresh to the matches screen in the Expo app.
+  role: mobile
+  harness: claude
+- brief: The iOS app crashes when the camera permission is denied. Fix the crash in the React Native screen.
+  role: mobile
+  harness: claude
+- brief: Make the Android back button close the bottom sheet in the mobile app.
+  role: mobile
+  harness: claude
+- brief: Run `eas build --local --platform ios` and upload the build with `eas upload`. Report the build number.
+  role: operator
+  harness: codex
+- brief: Boot the iPhone simulator, install the latest dev client, and take a screenshot of the home screen.
+  role: operator
+  harness: codex
+- brief: Run terraform plan for the staging workspace and paste the summary.
+  role: operator
+  harness: codex
+- brief: Free disk space on this machine by clearing the Xcode DerivedData and old simulator runtimes.
+  role: operator
+  harness: codex
+- brief: Tail the production logs for the API service for 5 minutes and collect every 5xx error.
+  role: operator
+  harness: codex
+- brief: Review the diff on branch heijunka/rate-limit against its completion condition and give a verdict.
+  role: reviewer
+  harness: claude
+- brief: Check the auth middleware change for security problems before it merges.
+  role: reviewer
+  harness: claude
+- brief: Verify that the migration in PR 412 is safe to run on a live table.
+  role: reviewer
+  harness: claude
+- brief: Design the data model and API for a referral program. Compare two options and recommend one.
+  role: architect
+  harness: claude
+- brief: Plan how we split the monolith API into a separate notifications service. Define the interfaces.
+  role: architect
+  harness: claude
+- brief: Write an implementation plan for offline-first chat with an outbox and conflict rules.
+  role: architect
+  harness: claude
+- brief: Find out which push notification providers support iOS Live Activities and what they cost. Cite sources.
+  role: researcher
+  harness: claude
+- brief: Research how other dating apps verify selfies and summarize the approaches with links.
+  role: researcher
+  harness: claude
+- brief: What changed in Expo SDK 56 release notes that affects our app? Cite the docs.
+  role: researcher
+  harness: claude
+- brief: Propose a visual direction for the onboarding flow with states for empty, loading, and error.
+  role: designer
+  harness: claude
+- brief: Write a design spec for the new profile card, including spacing tokens and motion.
+  role: designer
+  harness: claude
+- brief: Critique the current paywall screen layout and propose a clearer hierarchy.
+  role: designer
+  harness: claude
+- brief: Ship the referral program this week. Break it into tasks and track them to done.
+  role: orchestrator
+  harness: claude
+- brief: Coordinate the frontend, backend and reviewer to deliver the new search page, then report back.
+  role: orchestrator
+  harness: claude
+- brief: Figure out what we should work on next across the team and assign the work.
+  role: orchestrator
+  harness: claude
