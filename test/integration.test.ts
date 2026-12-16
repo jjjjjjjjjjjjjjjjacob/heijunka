@@ -88,7 +88,7 @@ describe("heijunka CLI with the fake harness", () => {
     // --no-wake stands in for a spawn that failed: the mail sits unread with no runner.
     expect(heijunka(["send", "peer@repo", "Are you there?", "--no-wake"]).stdout).toContain("wake skipped");
     const db = openDb(join(home.dir, "state", "hub.db"));
-    const watched = heijunka(["watch", "--once"], { HEIJUNKA_WATCH_STRANDED_MS: "1" });
+    const watched = heijunka(["watch", "--once"], { HEIJUNKA_WATCH_STRANDED_MS: "1", HEIJUNKA_WATCH_NO_TELEMETRY: "1" });
     expect(watched.stdout).toContain("woke: peer@repo");
     const replyMsg = await waitFor(() => db.query<MessageRow, []>("SELECT * FROM messages WHERE kind = 'reply'").get());
     expect(replyMsg.body).toBe("fake peer@repo: Are you there?");

@@ -6,9 +6,9 @@ export type Env = Record<string, string | undefined>;
 
 export const TOP_PROCESSES = 5;
 
-export function spawnText(argv: string[], env: Env = process.env): string | null {
+export function spawnText(argv: string[], env: Env = process.env, timeoutMs = 4_000): string | null {
   try {
-    const r = Bun.spawnSync(argv, { stdout: "pipe", stderr: "ignore", env: { ...process.env, ...env } });
+    const r = Bun.spawnSync(argv, { stdout: "pipe", stderr: "ignore", env: { ...process.env, ...env }, timeout: timeoutMs });
     return r.exitCode === 0 ? r.stdout.toString() : null;
   } catch {
     return null;
