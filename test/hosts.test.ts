@@ -490,7 +490,7 @@ describe("one full gate per host", () => {
       expect(activeLeases(db, lapsed).map((l) => l.gate)).toEqual([0, 0]);
       expect(getLease(db, a, lapsed)!.gate).toBe(0);
       expect(mark(b, lapsed)).toBe("marked");
-      await watchOnce(db, home.env, { retries: new Map(), lastReverify: Number.MAX_SAFE_INTEGER }, lapsed);
+      await watchOnce(db, home.env, { retries: new Map(), lastReverify: Number.MAX_SAFE_INTEGER, lastSample: Number.MAX_SAFE_INTEGER }, lapsed);
       expect([stored(a), stored(b)]).toEqual([
         { gate: 0, gate_until: null },
         { gate: 1, gate_until: lapsed + 10 * MIN },
@@ -1175,11 +1175,11 @@ describe("lease store", () => {
     const no = () => admit("heavy", measured({ cores: 16, load1: 0, memGib: 64, pressure: "critical" }), [], rulesFor(host("laptop"), 64 * GIB), NOW, { landing: true });
     expect(claimLease(db, { kind: "heavy", host: "laptop", holder: "q", ttlMs: MIN, label: "train 1", landing: true, now: NOW }, no).ok).toBe(false);
     const waits = () => db.query<{ label: string }, []>("SELECT label FROM landing_waits").all().map((w) => w.label);
-    const report = await watchOnce(db, home.env, { retries: new Map(), lastReverify: Number.MAX_SAFE_INTEGER }, NOW + 5000);
+    const report = await watchOnce(db, home.env, { retries: new Map(), lastReverify: Number.MAX_SAFE_INTEGER, lastSample: Number.MAX_SAFE_INTEGER }, NOW + 5000);
     expect(report.pruned).toEqual([old.lease.id]);
     expect(activeLeases(db, NOW + 5000).map((l) => l.id)).toEqual([kept.lease.id]);
     expect(waits()).toEqual(["train 1"]);
-    await watchOnce(db, home.env, { retries: new Map(), lastReverify: Number.MAX_SAFE_INTEGER }, NOW + MIN);
+    await watchOnce(db, home.env, { retries: new Map(), lastReverify: Number.MAX_SAFE_INTEGER, lastSample: Number.MAX_SAFE_INTEGER }, NOW + MIN);
     expect(waits()).toEqual([]);
   });
 });
@@ -1235,7 +1235,7 @@ describe("tasks hold leases", () => {
     acquireLock(c.db, running.task.owner_id, process.pid);
     acquireLock(c.db, orphan.task.owner_id, dead);
     const env = { ...c.env, HEIJUNKA_WATCH_STRANDED_MS: String(100 * HOUR) };
-    const state = { retries: new Map(), lastReverify: Number.MAX_SAFE_INTEGER };
+    const state = { retries: new Map(), lastReverify: Number.MAX_SAFE_INTEGER, lastSample: Number.MAX_SAFE_INTEGER };
     const pruned: string[] = [];
     for (const hours of [1, 2, 3, 4, 5, 6, 7]) pruned.push(...(await watchOnce(c.db, env, state, at(hours))).pruned);
     // 7 h in, the running task's lease is live for 6 h more; the dead owner's lease expired at 6 h.

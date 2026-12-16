@@ -88,7 +88,7 @@ describe("watch", () => {
     resolveRecipient(c, "researcher@repo");
     acquireLock(c.db, "researcher@repo", 2 ** 22 + 11, "dead-run", () => false);
     send(c, { to: "researcher@repo", body: "Find the docs." });
-    const state: WatchState = { retries: new Map(), lastReverify: Date.now() };
+    const state: WatchState = { retries: new Map(), lastReverify: Date.now(), lastSample: Number.MAX_SAFE_INTEGER };
     const later = Date.now() + 20_000;
     const first = await watchOnce(c.db, env, state, later);
     expect(first.cleared).toEqual(["researcher@repo"]);
@@ -108,7 +108,7 @@ describe("watch", () => {
     resolveRecipient(c, "orchestrator@repo");
     updateInstance(c.db, "orchestrator@repo", { mode: "pinned", pid: process.pid });
     send(c, { to: "orchestrator@repo", body: "Status?" });
-    const state: WatchState = { retries: new Map(), lastReverify: Date.now() };
+    const state: WatchState = { retries: new Map(), lastReverify: Date.now(), lastSample: Number.MAX_SAFE_INTEGER };
     expect((await watchOnce(c.db, env, state, Date.now() + 60_000)).woke).toEqual([]);
     expect(wakeFor(c.db, "orchestrator@repo").action).toBe("queued");
     resolveRecipient(c, "architect@repo");
