@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // npm entry point. It works under Node (npx, npm i -g) and Bun. In order:
-//   1. the compiled binary from the matching platform package (heijunka-<os>-<arch>), when npm
+//   1. the compiled binary from the matching platform package (@heijunka/<os>-<arch>), when npm
 //      installed it as an optional dependency: fastest start, no Bun needed;
 //   2. the system bun with the bundle;
 //   3. the bun binary from the `bun` dependency with the bundle.
@@ -28,7 +28,7 @@ if (binary) {
     process.stderr.write("heijunka needs Bun. Install it: curl -fsSL https://bun.sh/install | bash\n");
     process.exit(1);
   }
-  const result = spawnSync(bun, [script, ...process.argv.slice(2)], { stdio: "inherit" });
+  const result = spawnSync(bun, [script, ...process.argv.slice(2)], { stdio: "inherit", env: { HEIJUNKA_REPO: root, ...process.env } });
   process.exit(result.status ?? 1);
 }
 
@@ -47,7 +47,7 @@ function findBun() {
 function platformBinary() {
   if (process.env.HEIJUNKA_NO_PLATFORM_BINARY) return null;
   try {
-    const pkg = createRequire(import.meta.url).resolve(`heijunka-${process.platform}-${process.arch}/package.json`);
+    const pkg = createRequire(import.meta.url).resolve(`@heijunka/${process.platform}-${process.arch}/package.json`);
     const bin = join(dirname(pkg), "bin", "heijunka");
     return existsSync(bin) ? bin : null;
   } catch {

@@ -11,6 +11,7 @@ export const SITE = {
 } as const;
 
 export const INSTALL = [
+  { id: "npx", label: "npx", command: "npx heijunka init" },
   { id: "npm", label: "npm", command: "npm i -g heijunka" },
   { id: "bun", label: "bun", command: "bun add -g heijunka" },
   { id: "curl", label: "curl", command: `curl -fsSL ${SITE.url}/install.sh | sh` },

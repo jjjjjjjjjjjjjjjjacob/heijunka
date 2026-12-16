@@ -63,9 +63,9 @@
     "access": "public"
   },
   "optionalDependencies": {
-    "heijunka-darwin-arm64": "0.1.0",
-    "heijunka-darwin-x64": "0.1.0",
-    "heijunka-linux-x64": "0.1.0",
-    "heijunka-linux-arm64": "0.1.0"
+    "@heijunka/darwin-arm64": "0.1.0",
+    "@heijunka/darwin-x64": "0.1.0",
+    "@heijunka/linux-x64": "0.1.0",
+    "@heijunka/linux-arm64": "0.1.0"
   }
 }

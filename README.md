@@ -16,7 +16,8 @@ Website: [heijunka.ai](https://heijunka.ai)
 ## Quickstart
 
 ```bash
-# Install from npm (ships prebuilt platform binaries; falls back to Bun if needed)
+# Run without installing globally, or install from npm (prebuilt @heijunka/* binaries; falls back to Bun if needed)
+npx heijunka init
 npm i -g heijunka
 # or: bun add -g heijunka
 

@@ -15,7 +15,7 @@ export const PLATFORMS = [
   { id: "linux-arm64", os: "linux", cpu: "arm64" },
 ] as const;
 
-export const packageName = (id: string) => `heijunka-${id}`;
+export const packageName = (id: string) => `@heijunka/${id}`;
 
 const root = resolve(import.meta.dir, "..");
 const main = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string; repository: unknown; license: string };
@@ -46,6 +46,7 @@ for (const p of PLATFORMS.filter((p) => !wanted.length || wanted.includes(p.id))
         files: ["bin/"],
         license: main.license,
         repository: main.repository,
+        publishConfig: { access: "public" },
       },
       null,
       2,

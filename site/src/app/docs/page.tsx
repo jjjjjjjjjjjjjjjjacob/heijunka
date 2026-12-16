@@ -18,11 +18,12 @@ export default function Quickstart() {
       <DocHeader href={HREF} />
 
       <H2 id="install">Install</H2>
-      <P>Pick one. All three put a <C>heijunka</C> command on your PATH.</P>
+      <P>Run directly with <C>npx heijunka</C>, or install globally to put <C>heijunka</C> on your PATH.</P>
       <CodeBlock
         className="mt-5"
         title="terminal"
-        code={`npm i -g heijunka
+        code={`npx heijunka init         # run without a global install
+npm i -g heijunka
 bun add -g heijunka
 curl -fsSL ${SITE.url}/install.sh | sh
 
@@ -30,8 +31,9 @@ heijunka version          # 0.1.0`}
       />
       <UL>
         <li>
-          The npm package ships prebuilt binaries for <C>darwin-arm64</C>, <C>darwin-x64</C>, <C>linux-x64</C> and <C>linux-arm64</C>. npm installs only the
-          one that matches your machine. On any other platform the launcher runs the bundled JavaScript on Bun 1.3 or later.
+          The unscoped <C>heijunka</C> package (supporting <C>npx heijunka</C>) pulls the matching prebuilt binary from <C>@heijunka/darwin-arm64</C>,{" "}
+          <C>@heijunka/darwin-x64</C>, <C>@heijunka/linux-x64</C> or <C>@heijunka/linux-arm64</C>. npm installs only the one that matches your machine. On any
+          other platform the launcher runs the bundled JavaScript on Bun 1.3 or later.
         </li>
         <li>
           The <A href="/install.sh">install script</A> downloads the matching binary from the latest GitHub release into <C>~/.local/bin</C>. With no release

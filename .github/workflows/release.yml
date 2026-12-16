@@ -111,7 +111,7 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true && '--dry-run' || '' }}
         run: |
           for id in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do
-            echo "Publishing heijunka-$id $DRY_RUN"
+            echo "Publishing @heijunka/$id $DRY_RUN"
             (cd "npm/$id" && npm publish --provenance --access public $DRY_RUN)
           done
           echo "Publishing heijunka $DRY_RUN"
