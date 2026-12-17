@@ -16,7 +16,7 @@ const QUICKSTART = howTo(HREF, "Install heijunka and place a first run across tw
     text: "Run heijunka init. It detects your harnesses, writes ~/.config/heijunka/policy.yaml, installs the starter roles and scaffolds .agents/heijunka/ in the repository.",
   },
   { name: "Check", anchor: "first-run", text: "Run heijunka doctor --probe. Add --fleet to check every host." },
-  { name: "List the machines", anchor: "fleet", text: "List each machine in ~/.config/heijunka/fleet.yaml by its SSH alias, with its role and caps." },
+  { name: "List the machines", anchor: "fleet", text: "List each machine in ~/.config/heijunka/fleet.yaml by its SSH alias and role. Omit caps and limits by default so admission scales from live CPU and RAM." },
   {
     name: "Name the workloads",
     anchor: "project",
@@ -114,7 +114,8 @@ heijunka version          # 0.1.0`}
       <H2 id="fleet">fleet.yaml: the machines</H2>
       <P>
         List your machines once. Every machine can share the same file: heijunka finds itself by <C>hostnames</C> or <C>match</C>, treats that entry as local,
-        and reaches the others over SSH.
+        and reaches the others over SSH. Omit <C>caps</C> and <C>limits</C> by default so live admission and the AIMD governor scale each host automatically
+        from its cores, usable RAM, pressure and swap paging.
       </P>
       <CodeBlock
         className="mt-5"
@@ -124,18 +125,15 @@ heijunka version          # 0.1.0`}
     ssh: workstation              # an alias from ~/.ssh/config
     hostnames: [workstation.local]
     role: worker
-    caps: { heavy: 4, check: 10 }
   - name: linux-worker
     ssh: linux-worker
     match: { os: linux, arch: x64 }
     role: worker
     tags: [docker, linux]
-    caps: { heavy: 2, check: 8 }
   - name: laptop
     ssh: laptop
     hostnames: [laptop.local]
-    role: interactive             # placement prefers workers for background work
-    caps: { heavy: 1, check: 4 }`}
+    role: interactive             # placement prefers workers for background work`}
       />
       <Table
         caption="Host fields"
@@ -145,8 +143,8 @@ heijunka version          # 0.1.0`}
           [<C key="s">ssh</C>, <>The SSH alias, or <C>null</C> for this machine. At most one host can be <C>null</C>.</>],
           [<C key="h">hostnames · match</C>, <>How a shared file finds the local host. <C>HEIJUNKA_HOST</C> overrides both.</>],
           [<C key="r">role</C>, <><C>worker</C>, <C>build</C>, <C>interactive</C> or <C>general</C>. Role weight 0.15 biases placement.</>],
-          [<C key="c">caps</C>, "Hard caps on live leases per kind. Unset means no cap."],
-          [<C key="l">limits · costs</C>, <>Override the default limits and per-kind costs. See <A href="/docs/placement">Placement</A>.</>],
+          [<C key="c">caps</C>, "Optional hard caps on live leases per kind. Leave unset so live admission and the AIMD governor size the host dynamically; add caps only to reserve headroom for unrelated workloads."],
+          [<C key="l">limits · costs</C>, <>Optional overrides for default limits and per-kind costs. Leave unset by default. See <A href="/docs/placement">Placement</A>.</>],
           [<C key="t">tags · priority · repo_roots</C>, "Static capabilities, a tie-break bias, and where each repository lives on that host."],
         ]}
       />

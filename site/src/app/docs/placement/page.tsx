@@ -56,7 +56,11 @@ export default function Placement() {
         ]}
       />
       <H3>Default limits</H3>
-      <P>Limits scale with each host. Override any of them per host under <C>limits</C>.</P>
+      <P>
+        Limits scale automatically with each host. Leave <C>limits</C>, <C>costs</C> and <C>caps</C> unset by default so live admission and the AIMD governor
+        adapt to each machine&apos;s hardware without under-allocating or over-promising it. Override them per host only when you need to reserve headroom for
+        unrelated workloads.
+      </P>
       <Table
         caption="Default host limits"
         head={["Limit", "Default", "Refuses when"]}
@@ -72,14 +76,16 @@ export default function Placement() {
       />
       <CodeBlock
         className="mt-6"
-        title="~/.config/heijunka/fleet.yaml"
+        title="~/.config/heijunka/fleet.yaml (optional overrides)"
         code={`hosts:
   - name: workstation
     ssh: workstation
+    # Omit limits, costs, and caps for automatic hardware sizing.
+    # Set them only when reserving headroom for non-heijunka work:
     limits: { load_per_core: 1.25, mem_reserve_gib: 8 }
     costs:
       heavy: { cores: 6, mem_gib: 12 }
-    caps: { heavy: 4 }`}
+    caps: { heavy: 2 }`}
       />
       <Note>
         Try the arithmetic on the <A href="/#floor-title">landing-page simulator</A>. It runs a port of <C>src/hosts/admission.ts</C> with these defaults.
@@ -260,14 +266,14 @@ Heijunka told orchestrator@app. Try again later, or add --wait.`}
         rows={[
           ["Stress", "Swap paging above swap_pages_per_s, memory pressure warn or critical, or load per core above 1.25 × load_per_core"],
           ["Decrease", "Halve the dynamic cap (never below 1), then hold for a 5-minute cooldown"],
-          ["Increase", "+1 after 15 minutes of clean samples, up to the cap in fleet.yaml"],
-          ["Ceiling", "Without a configured cap: heavy max(1, floor(cores / 5)), check max(2, floor(cores / 2))"],
+          ["Increase", "+1 after 15 minutes of clean samples, up to the host's hardware ceiling (or configured cap)"],
+          ["Ceiling", "Without a configured cap: max(1, min(floor(cores × load_per_core / cost.cores), floor((mem_total - mem_reserve) / cost.mem)))"],
           ["Zero-lease guard", "No back-off while the host holds no placed leases. A lower cap cannot relieve load that placed work does not cause."],
         ]}
       />
       <P>
         <C>heijunka metrics</C> shows each governor&apos;s state. <C>heijunka diagnose</C> flags host skew, swap contention, kind mis-sizing, warm-pool
-        starvation and runtime regressions.
+        starvation, runtime regressions and static <C>caps</C> or <C>limits.sims</C> overrides that over-promise or under-allocate a host.
       </P>
 
       <Pager href={HREF} />

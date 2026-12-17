@@ -166,8 +166,7 @@ heijunka run --kind heavy --gate --wait=30m -- bun run check`}
                 code={`hosts:
   - name: workstation
     ssh: workstation
-    role: worker
-    caps: { heavy: 4, check: 10 }
+    role: worker       # omit caps & limits; admission scales from live CPU and RAM
   - name: linux-worker
     ssh: linux-worker
     role: worker

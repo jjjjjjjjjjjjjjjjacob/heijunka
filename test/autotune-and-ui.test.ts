@@ -6,6 +6,7 @@ import { openDb } from "../src/store/db.ts";
 import { GIB, type Measured } from "../src/hosts/admission.ts";
 import { admissionOf, type HostProbe, PROBE_VERSION, viewOf } from "../src/hosts/hosts.ts";
 import {
+  autoCap,
   effectiveGovernorCaps,
   evaluateWorkloadTuning,
   GOVERNOR_COOLDOWN_MS,
@@ -397,5 +398,54 @@ describe("3. Fleet diagnostics and heijunka ui HTTP/SSE server", () => {
   it("taskTitle turns raw task briefs into clean readable titles instead of ULID hashes", () => {
     expect(taskTitle("## Objective: Harden worktree project identity.\nMore details here.", "01M9ABCDEF")).toBe("Harden worktree project identity.");
     expect(taskTitle("", "01M9ABCDEF")).toBe("Task M9ABCDEF");
+  });
+
+  it("autoCap scales dynamically by both CPU cores and usable RAM, and diagnose flags mismatched manual caps", () => {
+    // 16c / 16 GiB RAM-bound host: 14 GiB usable / 8 GiB heavy = 1 (not floor(16/5)=3)
+    expect(autoCap("heavy", { cores: 16, mem_total: 16 * GIB })).toBe(1);
+    expect(autoCap("check", { cores: 16, mem_total: 16 * GIB })).toBe(7);
+    // 16c / 128 GiB CPU-bound host: floor(16/5) = 3 heavy, floor(16/2) = 8 check
+    expect(autoCap("heavy", { cores: 16, mem_total: 128 * GIB })).toBe(3);
+    expect(autoCap("check", { cores: 16, mem_total: 128 * GIB })).toBe(8);
+    // 16c / 28 GiB balanced worker: 3 heavy, 8 check
+    expect(autoCap("heavy", { cores: 16, mem_total: 28 * GIB })).toBe(3);
+
+    const db = tempDb();
+    const now = 1_700_000_000_000;
+    const ramBoundHost = baseHost({ name: "vps-16g", caps: {} });
+    const step = stepHostGovernor(db, "vps-16g", ramBoundHost, baseMeasured({ cores: 16, mem_total: 16 * GIB, load1: 24 }), now, { activePlacedLeases: 1 });
+    expect(step.stressed).toBe(true);
+    expect(listGovernorRows(db, "vps-16g").find((r) => r.kind === "heavy")?.max_cap).toBe(1);
+
+    const overCapHost = baseHost({ name: "laptop", caps: { heavy: 4 }, limits: { sims: 6 } });
+    const underCapHost = baseHost({ name: "worker-x64", caps: { heavy: 1, check: 6 }, limits: {} });
+    const probeOf = (m: Measured): HostProbe => ({ version: PROBE_VERSION, label: "x", ...m, leases: [], landing_waits: [], at: now });
+    const report = diagnoseFleet({
+      views: [
+        viewOf(overCapHost, probeOf(baseMeasured({ cores: 16, mem_total: 128 * GIB, mem_available: 90 * GIB }))),
+        viewOf(underCapHost, probeOf(baseMeasured({ cores: 16, mem_total: 28 * GIB, mem_available: 22 * GIB }))),
+      ],
+      samples: [],
+      runs: [],
+      governors: [],
+      refusals: [],
+      agentProcsByHost: {},
+      now,
+    });
+    const configFindings = report.findings.filter((f) => f.category === "config");
+    expect(configFindings.map((f) => f.id).sort()).toEqual([
+      "config:cap:laptop:heavy",
+      "config:cap:worker-x64:check",
+      "config:cap:worker-x64:heavy",
+      "config:sims:laptop",
+    ]);
+    expect(report.ok).toBe(true);
+
+    // Removing an under-allocated manual cap on a healthy host immediately lifts max_cap without false throttling.
+    const clean28 = baseMeasured({ cores: 16, mem_total: 28 * GIB, mem_available: 24 * GIB, load1: 1.0 });
+    stepHostGovernor(db, "worker-x64", { caps: { heavy: 1, check: 6 }, limits: {} }, clean28, now, { activePlacedLeases: 0 });
+    const afterRemove = stepHostGovernor(db, "worker-x64", { caps: {}, limits: {} }, clean28, now + 60_000, { activePlacedLeases: 0 });
+    expect(afterRemove.caps).toEqual({});
+    expect(effectiveGovernorCaps(db, "worker-x64", {})).toEqual({});
   });
 });

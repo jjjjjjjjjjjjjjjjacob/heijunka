@@ -33,7 +33,7 @@ Measured use already holds the older leases' running work. The reservation holds
 
 ### Default limits
 
-Limits scale with each host. Override any of them per host under `limits`.
+Limits scale automatically with each host. Leave `limits`, `costs` and `caps` unset by default so live admission and the AIMD governor adapt to each machine's hardware without under-allocating or over-promising it. Override them per host only when you need to reserve headroom for unrelated workloads.
 
 | Limit | Default | Refuses when |
 | --- | --- | --- |
@@ -46,14 +46,16 @@ Limits scale with each host. Override any of them per host under `limits`.
 | `sims` | max(1, floor(memory GiB / 16)) | a sim lease would pass it |
 
 ```yaml
-# ~/.config/heijunka/fleet.yaml
+# ~/.config/heijunka/fleet.yaml (optional overrides)
 hosts:
   - name: workstation
     ssh: workstation
+    # Omit limits, costs, and caps for automatic hardware sizing.
+    # Set them only when reserving headroom for non-heijunka work:
     limits: { load_per_core: 1.25, mem_reserve_gib: 8 }
     costs:
       heavy: { cores: 6, mem_gib: 12 }
-    caps: { heavy: 4 }
+    caps: { heavy: 2 }
 ```
 
 The landing-page simulator at https://heijunka.ai runs a port of `src/hosts/admission.ts` with these defaults.
@@ -150,8 +152,8 @@ A `heijunka run` inside another run's command reuses the outer lease (`HEIJUNKA_
 | --- | --- |
 | Stress | Swap paging above swap_pages_per_s, memory pressure warn or critical, or load per core above 1.25 times load_per_core |
 | Decrease | Halve the dynamic cap (never below 1), then hold for a 5-minute cooldown |
-| Increase | Add 1 after 15 minutes of clean samples, up to the cap in fleet.yaml |
-| Ceiling | Without a configured cap: heavy max(1, floor(cores / 5)), check max(2, floor(cores / 2)) |
+| Increase | Add 1 after 15 minutes of clean samples, up to the host's hardware ceiling (or configured cap) |
+| Ceiling | Without a configured cap: max(1, min(floor(cores * load_per_core / cost.cores), floor((mem_total - mem_reserve) / cost.mem))) |
 | Zero-lease guard | No back-off while the host holds no placed leases. A lower cap cannot relieve load that placed work does not cause. |
 
-`heijunka metrics` shows each governor's state. `heijunka diagnose` flags host skew, swap contention, kind mis-sizing, warm-pool starvation and runtime regressions.
+`heijunka metrics` shows each governor's state. `heijunka diagnose` flags host skew, swap contention, kind mis-sizing, warm-pool starvation, runtime regressions and static `caps` or `limits.sims` overrides that over-promise or under-allocate a host.

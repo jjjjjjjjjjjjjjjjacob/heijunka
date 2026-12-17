@@ -6,7 +6,7 @@ import type { HostView } from "./hosts.ts";
 import { loadPerCore } from "./hosts.ts";
 import { GIB } from "./admission.ts";
 import type { GovernorRow } from "./autotune.ts";
-import { DOWNGRADE_MAX_CPU_PCT, DOWNGRADE_MAX_EXEC_MS, DOWNGRADE_MAX_RSS_MB, MIN_LEARN_SAMPLES } from "./autotune.ts";
+import { autoCap, DOWNGRADE_MAX_CPU_PCT, DOWNGRADE_MAX_EXEC_MS, DOWNGRADE_MAX_RSS_MB, MIN_LEARN_SAMPLES } from "./autotune.ts";
 import type { HostSampleRow, RunMetricRow } from "./telemetry.ts";
 
 export type DiagnoseSeverity = "critical" | "warn" | "info";
@@ -14,7 +14,7 @@ export type DiagnoseSeverity = "critical" | "warn" | "info";
 export type DiagnoseFinding = {
   id: string;
   severity: DiagnoseSeverity;
-  category: "skew" | "memory" | "kind_sizing" | "warm_pool" | "governor" | "regression" | "reachability";
+  category: "skew" | "memory" | "kind_sizing" | "warm_pool" | "governor" | "regression" | "reachability" | "config";
   host?: string;
   title: string;
   detail: string;
@@ -87,7 +87,7 @@ export function diagnoseFleet(input: DiagnoseInput): DiagnoseReport {
         host: v.name,
         title: `${v.name} is actively paging swap (${Math.round(pages)} pages/s)`,
         detail: `${availGb.toFixed(1)}/${totalGb.toFixed(0)} GB free (${Math.round(usedPct)}% used), pressure=${p.pressure}, swap=${(p.swap_used / GIB).toFixed(1)} GB.`,
-        recommendation: `Lower \`caps.heavy\` on ${v.name} (for example \`heavy: 1\`) or let the AIMD governor throttle heavy work until paging stops.`,
+        recommendation: `Let the AIMD governor throttle heavy work on ${v.name} until paging stops, or pause non-heijunka memory hogs there.`,
       });
     } else if (usedPct > 82 || p.pressure === "warn") {
       findings.push({
@@ -226,6 +226,51 @@ export function diagnoseFleet(input: DiagnoseInput): DiagnoseReport {
         detail: g.last_backoff_reason ?? "Recent host stress triggered multiplicative backoff.",
         recommendation: `Will automatically recover +1 after 15 minutes of clean headroom.`,
       });
+    }
+  }
+
+  // 8. Static manual caps/sim limits that over-promise or under-allocate vs dynamic hardware admission
+  for (const v of live) {
+    for (const kind of ["heavy", "check"] as const) {
+      const manual = v.host.caps[kind];
+      if (manual === undefined) continue;
+      const natural = autoCap(kind, v.probe, v.host);
+      if (manual > natural) {
+        findings.push({
+          id: `config:cap:${v.name}:${kind}`,
+          severity: "info",
+          category: "config",
+          host: v.name,
+          title: `Manual caps.${kind}=${manual} on ${v.name} exceeds live admission ceiling (${natural})`,
+          detail: `${v.probe.cores} cores / ${(v.probe.mem_total / GIB).toFixed(0)} GiB admits at most ${natural} concurrent ${kind} lease(s) under load_per_core <= ${v.rules.limits.load_per_core}.`,
+          recommendation: `Remove \`caps.${kind}\` on ${v.name} in fleet.yaml to use dynamic admission + AIMD auto-governing.`,
+        });
+      } else if (manual < natural) {
+        findings.push({
+          id: `config:cap:${v.name}:${kind}`,
+          severity: "info",
+          category: "config",
+          host: v.name,
+          title: `Manual caps.${kind}=${manual} on ${v.name} under-allocates hardware capacity (${natural})`,
+          detail: `${v.probe.cores} cores / ${(v.probe.mem_total / GIB).toFixed(0)} GiB can admit up to ${natural} concurrent ${kind} lease(s) when idle.`,
+          recommendation: `Remove \`caps.${kind}\` on ${v.name} in fleet.yaml unless reserving headroom for non-heijunka workloads.`,
+        });
+      }
+    }
+    const manualSims = v.host.limits.sims;
+    if (manualSims !== undefined) {
+      const naturalSims = autoCap("sim", v.probe, v.host);
+      if (manualSims > naturalSims) {
+        findings.push({
+          id: `config:sims:${v.name}`,
+          severity: "info",
+          category: "config",
+          host: v.name,
+          title: `Manual limits.sims=${manualSims} on ${v.name} exceeds CPU/RAM admission ceiling (${naturalSims})`,
+          detail: `At ${v.rules.costs.sim.cores}c/${(v.rules.costs.sim.mem / GIB).toFixed(0)} GiB per sim, ${v.name} admits at most ${naturalSims} simultaneous sim leases.`,
+          recommendation: `Remove \`limits.sims\` on ${v.name} in fleet.yaml to let admission scale from live hardware.`,
+        });
+      }
     }
   }
 

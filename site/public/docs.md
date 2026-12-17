@@ -45,7 +45,7 @@ There is no daemon and no control plane. Each command is a short process: it rea
 
 ## fleet.yaml: the machines
 
-List your machines once. Every machine can share the same file: heijunka finds itself by `hostnames` or `match`, treats that entry as local, and reaches the others over SSH.
+List your machines once. Every machine can share the same file: heijunka finds itself by `hostnames` or `match`, treats that entry as local, and reaches the others over SSH. Omit `caps` and `limits` by default so live admission and the AIMD governor scale each host automatically from its cores, usable RAM, pressure and swap paging.
 
 ```yaml
 # ~/.config/heijunka/fleet.yaml
@@ -54,18 +54,15 @@ hosts:
     ssh: workstation              # an alias from ~/.ssh/config
     hostnames: [workstation.local]
     role: worker
-    caps: { heavy: 4, check: 10 }
   - name: linux-worker
     ssh: linux-worker
     match: { os: linux, arch: x64 }
     role: worker
     tags: [docker, linux]
-    caps: { heavy: 2, check: 8 }
   - name: laptop
     ssh: laptop
     hostnames: [laptop.local]
     role: interactive             # placement prefers workers for background work
-    caps: { heavy: 1, check: 4 }
 ```
 
 | Field | Meaning |
@@ -74,8 +71,8 @@ hosts:
 | `ssh` | The SSH alias, or `null` for this machine. At most one host can be `null`. |
 | `hostnames`, `match` | How a shared file finds the local host. `HEIJUNKA_HOST` overrides both. |
 | `role` | `worker`, `build`, `interactive` or `general`. Role weight 0.15 biases placement. |
-| `caps` | Hard caps on live leases per kind. Unset means no cap. |
-| `limits`, `costs` | Override the default limits and per-kind costs. See Placement: https://heijunka.ai/docs/placement.md |
+| `caps` | Optional hard caps on live leases per kind. Leave unset so live admission and the AIMD governor size the host dynamically; add caps only to reserve headroom for unrelated workloads. |
+| `limits`, `costs` | Optional overrides for default limits and per-kind costs. Leave unset by default. See Placement: https://heijunka.ai/docs/placement.md |
 | `tags`, `priority`, `repo_roots` | Static capabilities, a tie-break bias, and where each repository lives on that host. |
 
 ## heijunka.yaml: the project

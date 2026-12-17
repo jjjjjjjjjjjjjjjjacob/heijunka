@@ -8,7 +8,7 @@
 
 import type { Host, Workload } from "../core/schema.ts";
 import type { Db } from "../store/db.ts";
-import { defaultLimits, type Measured, SWAP_PAGES_PER_S } from "./admission.ts";
+import { DEFAULT_COSTS, defaultLimits, GIB, type Measured, rulesFor, SWAP_PAGES_PER_S } from "./admission.ts";
 import type { LeaseKind } from "./leases.ts";
 import { normalizeCommandKey, recordTuneEvent, statsForCommand } from "./telemetry.ts";
 
@@ -168,16 +168,35 @@ function upsertGovernorRow(db: Db, row: GovernorRow): void {
 }
 
 /**
+ * Derive a host's natural concurrency ceiling for `kind` from both its CPU cores and usable RAM
+ * (after the memory reserve). Used by the AIMD governor when manual `caps` are omitted (recommended)
+ * and by `heijunka diagnose` to detect static overrides that over- or under-allocate a machine.
+ */
+export function autoCap(
+  kind: LeaseKind,
+  measured: Pick<Measured, "cores" | "mem_total">,
+  hostPolicy: Pick<Host, "limits" | "caps"> & { costs?: Host["costs"] } = { limits: {}, caps: {} },
+): number {
+  const rules = rulesFor({ limits: hostPolicy.limits, costs: hostPolicy.costs ?? {}, caps: hostPolicy.caps }, measured.mem_total);
+  const cost = rules.costs[kind] ?? { cores: DEFAULT_COSTS[kind].cores, mem: DEFAULT_COSTS[kind].mem_gib * GIB };
+  const cpuFit = cost.cores > 0 ? Math.floor((measured.cores * rules.limits.load_per_core) / cost.cores) : Number.POSITIVE_INFINITY;
+  const usableMem = Math.max(0, measured.mem_total - rules.limits.mem_reserve);
+  const memFit = cost.mem > 0 ? Math.floor(usableMem / cost.mem) : Number.POSITIVE_INFINITY;
+  return Math.max(1, Math.min(cpuFit, memFit));
+}
+
+/**
  * Step the AIMD concurrency governor for one host based on its live `Measured` telemetry.
  * Multiplicative decrease (halve cap, floor 1) on swap paging / memory pressure / sustained overload;
- * additive recovery (+1) after GOVERNOR_RECOVER_MS of clean samples back up to configured `caps`.
+ * additive recovery (+1) after GOVERNOR_RECOVER_MS of clean samples back up to the dynamic hardware
+ * ceiling (or configured `caps` if explicitly set).
  * When `options.activePlacedLeases === 0`, skips backoff because reducing scheduler caps cannot
  * relieve load that placed jobs are not causing.
  */
 export function stepHostGovernor(
   db: Db,
   hostName: string,
-  hostPolicy: Pick<Host, "caps" | "limits">,
+  hostPolicy: Pick<Host, "caps" | "limits"> & { costs?: Host["costs"] },
   measured: Measured,
   now = Date.now(),
   options: { activePlacedLeases?: number } = {},
@@ -199,8 +218,8 @@ export function stepHostGovernor(
   const stressReason = stressed ? stressReasons.join("; ") : null;
 
   const governedKinds: Array<{ kind: LeaseKind; maxCap: number }> = [
-    { kind: "heavy", maxCap: hostPolicy.caps.heavy ?? Math.max(1, Math.floor(measured.cores / 5)) },
-    { kind: "check", maxCap: hostPolicy.caps.check ?? Math.max(2, Math.floor(measured.cores / 2)) },
+    { kind: "heavy", maxCap: hostPolicy.caps.heavy ?? autoCap("heavy", measured, hostPolicy) },
+    { kind: "check", maxCap: hostPolicy.caps.check ?? autoCap("check", measured, hostPolicy) },
   ];
 
   const existing = new Map(listGovernorRows(db, hostName).map((r) => [r.kind, r]));
@@ -209,7 +228,10 @@ export function stepHostGovernor(
 
   for (const { kind, maxCap } of governedKinds) {
     const prev = existing.get(kind);
-    const curCap = prev ? Math.min(prev.dynamic_cap, maxCap) : maxCap;
+    // If the host was already healthy at its previous ceiling (not backed off), let an increased
+    // ceiling take effect immediately (e.g. when a user removes a stale manual cap in fleet.yaml).
+    const wasBackedOff = prev ? prev.dynamic_cap < prev.max_cap : false;
+    const curCap = prev ? (wasBackedOff ? Math.min(prev.dynamic_cap, maxCap) : maxCap) : maxCap;
 
     if (stressed) {
       if (prev && now < prev.cooldown_until) {

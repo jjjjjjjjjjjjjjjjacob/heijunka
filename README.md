@@ -106,23 +106,20 @@ adapters:
 
 ## Compute Placement & Multi-Machine Flow
 
-List machines once in `~/.config/heijunka/fleet.yaml` (or `policy.yaml`). Every machine can share the same file—`heijunka` self-identifies the local host by hostname and talks to peers over SSH.
+List machines once in `~/.config/heijunka/fleet.yaml` (or `policy.yaml`). Every machine can share the same file—`heijunka` self-identifies the local host by hostname and talks to peers over SSH. Omit `caps` and `limits` by default: live admission and the AIMD governor size each machine automatically from its cores, usable RAM, memory pressure, and swap paging (add manual overrides only to reserve headroom for non-heijunka workloads).
 
 ```yaml
 hosts:
   - name: workstation
     ssh: workstation
     role: worker
-    caps: { heavy: 4, check: 10 }
   - name: linux-box
     ssh: linux-box
     role: worker
     tags: [docker, linux]
-    caps: { heavy: 2, check: 8 }
   - name: laptop
     ssh: null
     role: interactive
-    caps: { heavy: 2, check: 6 }
 ```
 
 ### Key placement primitives
@@ -131,7 +128,7 @@ hosts:
 - **Loud refusals (`exit 75` / `exit 69`):** Refusals name every host and cause so callers wait (`--wait`) or route elsewhere instead of piling onto an overloaded box. `exit 69` means the run never started (unreachable host, missing directory, purged tree) without blaming the commit.
 - **Snapshot & commit runs (`--snapshot`, `--commit <rev>`):** Snapshots uncommitted edits via a temporary `GIT_INDEX_FILE` (leaving your working tree untouched), pushes the commit to the target host, runs in a warm worktree pool (`runs.warm_pool`) or ephemeral clean tree, and tears down every child process group when stdin closes (even on `SIGKILL`).
 - **Workloads, gates, and landings:** Define named `workloads:` in project `heijunka.yaml` (`check`, `heavy`, `gate`, `sim`, `dev`). Full gates (`--gate`) serialize one per host; landings (`--landing`) jump ahead of ordinary heavy work while lightweight `--kind check` runs keep flowing beside them.
-- **Closed-loop auto-tuning & diagnostics:** `heijunka watch` runs an AIMD governor (halving dynamic caps on genuine stress when placed work is active, recovering `+1` after 15 clean minutes) and `heijunka diagnose` flags host skew, swap contention, kind mis-sizing, warm-pool misses, and runtime regressions.
+- **Closed-loop auto-tuning & diagnostics:** `heijunka watch` runs an AIMD governor (deriving each host's natural ceiling from CPU cores and usable RAM, halving dynamic caps on genuine stress when placed work is active, and recovering `+1` after 15 clean minutes) and `heijunka diagnose` flags host skew, swap contention, kind mis-sizing, warm-pool misses, runtime regressions, and stale manual caps that over-promise or under-allocate hardware.
 
 ---
 
