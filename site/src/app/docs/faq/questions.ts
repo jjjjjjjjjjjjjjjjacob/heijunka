@@ -40,7 +40,6 @@ heijunka run --kind heavy --wait=30m -- bun test # waits up to 30 minutes for ro
     related: [
       { href: "/docs/placement#admission", label: "Admission math" },
       { href: "/docs/placement#swap", label: "Swap paging, not swap size" },
-      { href: "/blog/60-refusals-over-swap-nobody-was-using", label: "60 refusals over swap nobody was using" },
     ],
     home: true,
   },
@@ -115,7 +114,6 @@ heijunka run --kind check --snapshot -- bun test src/api`,
     related: [
       { href: "/docs#fleet", label: "fleet.yaml" },
       { href: "/docs#project", label: "heijunka.yaml" },
-      { href: "/blog/load-75-on-one-machine-9-on-the-other", label: "Load 75 on one machine, 9 on the other" },
     ],
     home: true,
   },
@@ -217,7 +215,6 @@ heijunka run --kind heavy --snapshot --warm-pool=4 -- bun test`,
       { href: "/docs/placement#gates", label: "Full gates and landings" },
       { href: "/docs/placement#snapshots", label: "Snapshots, commits and warm pools" },
       { href: "/blog/our-ci-ran-every-check-twice", label: "Our CI ran every check twice" },
-      { href: "/blog/our-merge-train-usually-carried-one-commit", label: "Our merge train usually carried one commit" },
     ],
   },
   {

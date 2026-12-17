@@ -273,7 +273,9 @@ export default async function PostPage({ params }: Props) {
             </Link>
           ) : (
             <Link href="/blog#upcoming" className="group text-right">
-              <span className="plate block text-mute">Parts 5 to {SERIES.total}</span>
+              <span className="plate block text-mute">
+                Parts {POSTS.length + 1} to {SERIES.total}
+              </span>
               <span className="mt-1 block font-semibold group-hover:underline">Upcoming in the series</span>
             </Link>
           )}

@@ -97,7 +97,7 @@ export default function BlogIndex() {
             Upcoming in the series
           </h2>
           <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-graphite">
-            These parts are planned. Each one waits on a measurement window, and none is published until its data is in.
+            Published one at a time, each grounded in a real incident log and the fix that resolved it. Later parts wait on their measurement windows.
           </p>
           <ol aria-label="Planned posts" className="mt-6 divide-y divide-rule border-y border-rule">
             {UPCOMING.map((u) => (

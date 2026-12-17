@@ -28,7 +28,7 @@ export const SERIES = {
     "When agents write the code, checking it becomes the slow part. Each fix moved the bottleneck somewhere else. These posts measure where work waited, with the data from each incident.",
 } as const;
 
-/** The published posts, in reading order. */
+/** The published posts, in reading order. Move entries from DRAFTS (and site/drafts/blog/<slug>.md -> site/public/blog/) to publish on a cadence. */
 export const POSTS: Post[] = [
   {
     slug: "our-ci-ran-every-check-twice",
@@ -39,6 +39,10 @@ export const POSTS: Post[] = [
     waited: "Cloud checks",
     published: "2026-12-16",
   },
+];
+
+/** Staged drafts in site/drafts/blog/. Not statically routed, not in sitemap.xml, feed.xml, or llms.txt until promoted to POSTS. */
+export const DRAFTS: Post[] = [
   {
     slug: "load-75-on-one-machine-9-on-the-other",
     title: "Load 75 on one machine, 9 on the other",
@@ -70,6 +74,27 @@ export const POSTS: Post[] = [
 ];
 
 export const UPCOMING: Upcoming[] = [
+  {
+    part: 2,
+    title: "Load 75 on one machine, 9 on the other",
+    stage: "place",
+    waited: "Choosing a machine",
+    status: "Publishing next — from the November 12 overload and full-life lease reservation fix.",
+  },
+  {
+    part: 3,
+    title: "60 refusals over swap nobody was using",
+    stage: "place",
+    waited: "A false full signal",
+    status: "Drafted — from the November 21 swap refusal log and paging-rate fix.",
+  },
+  {
+    part: 4,
+    title: "Our merge train usually carried one commit",
+    stage: "land",
+    waited: "Landing",
+    status: "Drafted — from the October 31 to November 3 merge train logs.",
+  },
   {
     part: 5,
     title: "Three bottlenecks in two days",

@@ -738,7 +738,7 @@ heijunka run --kind heavy -- bun test            # exits 75 when no host has roo
 heijunka run --kind heavy --wait=30m -- bun test # waits up to 30 minutes for room
 ```
 
-Read next: [Admission math](https://heijunka.ai/docs/placement#admission), [Swap paging, not swap size](https://heijunka.ai/docs/placement#swap), [60 refusals over swap nobody was using](https://heijunka.ai/blog/60-refusals-over-swap-nobody-was-using)
+Read next: [Admission math](https://heijunka.ai/docs/placement#admission), [Swap paging, not swap size](https://heijunka.ai/docs/placement#swap)
 
 ### How do I send tasks and messages between Claude Code, Codex, Antigravity, OpenCode, and Pi?
 
@@ -803,7 +803,7 @@ heijunka run --workload ios -- xcodebuild test -scheme App
 heijunka run --kind check --snapshot -- bun test src/api
 ```
 
-Read next: [fleet.yaml](https://heijunka.ai/docs#fleet), [heijunka.yaml](https://heijunka.ai/docs#project), [Load 75 on one machine, 9 on the other](https://heijunka.ai/blog/load-75-on-one-machine-9-on-the-other)
+Read next: [fleet.yaml](https://heijunka.ai/docs#fleet), [heijunka.yaml](https://heijunka.ai/docs#project)
 
 ### Why does heijunka return exit code 75 or 69 instead of queuing blindly?
 
@@ -890,7 +890,7 @@ heijunka run --kind check --commit HEAD -- bun test src/api
 heijunka run --kind heavy --snapshot --warm-pool=4 -- bun test
 ```
 
-Read next: [Full gates and landings](https://heijunka.ai/docs/placement#gates), [Snapshots, commits and warm pools](https://heijunka.ai/docs/placement#snapshots), [Our CI ran every check twice](https://heijunka.ai/blog/our-ci-ran-every-check-twice), [Our merge train usually carried one commit](https://heijunka.ai/blog/our-merge-train-usually-carried-one-commit)
+Read next: [Full gates and landings](https://heijunka.ai/docs/placement#gates), [Snapshots, commits and warm pools](https://heijunka.ai/docs/placement#snapshots), [Our CI ran every check twice](https://heijunka.ai/blog/our-ci-ran-every-check-twice)
 
 ### What are the security boundaries of SSH placement and local hooks?
 

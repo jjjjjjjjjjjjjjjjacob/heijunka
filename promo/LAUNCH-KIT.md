@@ -69,7 +69,7 @@ Six posts. Each one fits in 280 characters, with a link counted as 23.
 > Then heijunka doctor --probe lists the agent CLIs and machines it found.
 >
 > Code: https://github.com/jjjjjjjjjjjjjjjjacob/heijunka
-> Write-ups, 4 of 7 parts so far: https://heijunka.ai/blog
+> First write-up in the 7-part incident series: https://heijunka.ai/blog
 
 ## Hacker News
 
@@ -97,7 +97,7 @@ Six posts. Each one fits in 280 characters, with a link counted as 23.
 >
 > Limits: it runs on macOS and Linux, not Windows. It doesn't host models, and the agent work runs in the agent CLIs you already have. It is not a cluster scheduler, and it's v0.1.0.
 >
-> I'm writing up the incidents behind it as a 7-part series, with the data from each one. Four parts are up: https://heijunka.ai/blog
+> I'm writing up the incidents behind it one at a time as a 7-part series, with the data from each one. Part 1 is up: https://heijunka.ai/blog/our-ci-ran-every-check-twice
 >
 > I'd like to hear where the admission rule is wrong for your machines.
 
@@ -123,7 +123,8 @@ Six posts. Each one fits in 280 characters, with a link counted as 23.
 >
 > Code: https://github.com/jjjjjjjjjjjjjjjjacob/heijunka
 >
-> The admission math, with the incident data: https://heijunka.ai/blog/load-75-on-one-machine-9-on-the-other
+> The admission math: https://heijunka.ai/docs/placement
+> First post in the incident series: https://heijunka.ai/blog/our-ci-ran-every-check-twice
 
 ### r/codex
 
@@ -155,7 +156,7 @@ Six posts. Each one fits in 280 characters, with a link counted as 23.
 >
 > The part this sub may care about is placement. Before a heavy run starts, heijunka reads load, available memory, memory pressure and the swap paging rate on each machine. It admits the run where load per core stays at or under 1.0 with the run added. A box that holds a large model in memory reports less free memory, so heavy runs go to another box first. Paging above 64 pages per second refuses all work on that machine. When no machine has room, the command exits 75 and names the cause on each one.
 >
-> I wrote up how a swap rule refused work 60 times in 100 minutes on a desktop that had 47 GB of memory available, and how I changed it to a paging rate: https://heijunka.ai/blog/60-refusals-over-swap-nobody-was-using
+> The placement and swap-paging rules are documented at https://heijunka.ai/docs/placement#swap, and Part 1 of the incident write-ups is up at https://heijunka.ai/blog/our-ci-ran-every-check-twice.
 >
 > MIT, macOS and Linux. `npx heijunka init` to try it.
 >
@@ -185,7 +186,7 @@ If you want plainer words, use this one. It has 44 characters.
 >
 > It runs on macOS and Linux. Install it with `npx heijunka init`, `npm i -g heijunka`, `bun add -g heijunka`, or `curl -fsSL https://heijunka.ai/install.sh | sh`. `heijunka ui` opens a local dashboard with 5 views on port 4820.
 >
-> I'm publishing what each fix measured as a 7-part series. Four parts are up at heijunka.ai/blog. Tell me which number you want to see next.
+> I'm publishing what each fix measured one post at a time as a 7-part series. Part 1 is up at https://heijunka.ai/blog — tell me which incident you want next.
 
 ## Facts used
 
