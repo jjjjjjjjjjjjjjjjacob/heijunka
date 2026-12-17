@@ -228,9 +228,9 @@ export function stepHostGovernor(
 
   for (const { kind, maxCap } of governedKinds) {
     const prev = existing.get(kind);
-    // If the host was already healthy at its previous ceiling (not backed off), let an increased
-    // ceiling take effect immediately (e.g. when a user removes a stale manual cap in fleet.yaml).
-    const wasBackedOff = prev ? prev.dynamic_cap < prev.max_cap : false;
+    // If the host was already healthy at its previous ceiling (or never actually backed off),
+    // let an increased ceiling take effect immediately when stale manual caps are removed.
+    const wasBackedOff = prev ? prev.dynamic_cap < prev.max_cap && Boolean(prev.last_backoff_reason) : false;
     const curCap = prev ? (wasBackedOff ? Math.min(prev.dynamic_cap, maxCap) : maxCap) : maxCap;
 
     if (stressed) {
