@@ -1,6 +1,6 @@
 # Our CI ran every check twice
 
-Part 1 of 7 in "Where the work waited". Published December 16, 2026.
+Published December 16, 2026.
 Where work waited: check. Cloud CI repeated checks that the pushing machine had already passed.
 Web version, with charts: https://heijunka.ai/blog/our-ci-ran-every-check-twice
 

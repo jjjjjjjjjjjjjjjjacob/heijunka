@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { blocksToHtml, bodyOf, parseMarkdown, POSTS, postUrl, rssDate, SERIES } from "@/lib/blog";
+import { BLOG, blocksToHtml, bodyOf, parseMarkdown, POSTS, postUrl, rssDate } from "@/lib/blog";
 import { SITE } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -10,7 +10,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const cdata = (s: string) => `<![CDATA[${s.replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;
 
 export function GET() {
-  const posts = [...POSTS].sort((a, b) => b.published.localeCompare(a.published) || b.part - a.part);
+  const posts = [...POSTS].sort((a, b) => b.published.localeCompare(a.published));
   const items = posts.map((p) => {
     const url = postUrl(p);
     const body = bodyOf(readFileSync(join(process.cwd(), "public", "blog", `${p.slug}.md`), "utf8"));
@@ -20,7 +20,7 @@ export function GET() {
       `      <link>${esc(url)}</link>`,
       `      <guid isPermaLink="true">${esc(url)}</guid>`,
       `      <pubDate>${rssDate(p.published)}</pubDate>`,
-      `      <category>${esc(SERIES.title)}</category>`,
+      `      <category>${esc(p.stage)}</category>`,
       `      <description>${esc(p.dek)}</description>`,
       `      <content:encoded>${cdata(blocksToHtml(parseMarkdown(body), url))}</content:encoded>`,
       "    </item>",
@@ -31,10 +31,10 @@ export function GET() {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">',
     "  <channel>",
-    `    <title>${esc(`${SITE.name} blog: ${SERIES.title}`)}</title>`,
+    `    <title>${esc(`${SITE.name} blog`)}</title>`,
     `    <link>${SITE.url}/blog</link>`,
     `    <atom:link href="${SITE.url}/feed.xml" rel="self" type="application/rss+xml"/>`,
-    `    <description>${esc(SERIES.summary)}</description>`,
+    `    <description>${esc(BLOG.description)}</description>`,
     "    <language>en</language>",
     `    <lastBuildDate>${rssDate(latest)}</lastBuildDate>`,
     ...items,

@@ -1,6 +1,6 @@
 # 60 refusals over swap nobody was using
 
-Part 3 of 7 in "Where the work waited". Published December 16, 2026.
+Published December 16, 2026.
 Where work waited: place. A machine with room reported that it was full.
 Web version, with charts: https://heijunka.ai/blog/60-refusals-over-swap-nobody-was-using
 

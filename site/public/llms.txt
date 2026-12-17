@@ -27,7 +27,7 @@ Every docs page has a clean Markdown twin: add `.md` to the docs path.
 ## Blog
 
 - [Our CI ran every check twice](https://heijunka.ai/blog/our-ci-ran-every-check-twice) ([Markdown](https://heijunka.ai/blog/our-ci-ran-every-check-twice.md))
-- [Series index](https://heijunka.ai/blog): "Where the work waited" (7 parts, publishing one at a time), also as RSS at https://heijunka.ai/feed.xml
+- [Blog](https://heijunka.ai/blog): engineering notes and incident write-ups, also as RSS at https://heijunka.ai/feed.xml
 
 ## Source
 

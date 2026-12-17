@@ -18,7 +18,6 @@ import {
   postBySlug,
   postUrl,
   readingMinutes,
-  SERIES,
 } from "@/lib/blog";
 import { graph, JsonLd } from "@/lib/jsonld";
 import { SITE } from "@/lib/site";
@@ -56,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: post.title,
       description: post.dek,
       publishedTime: post.published,
-      section: SERIES.title,
+      section: "Engineering",
     },
     twitter: { card: "summary_large_image", title: post.title, description: post.dek },
   };
@@ -192,8 +191,7 @@ export default async function PostPage({ params }: Props) {
     dateModified: post.published,
     inLanguage: "en",
     wordCount: body.split(/\s+/).filter(Boolean).length,
-    articleSection: SERIES.title,
-    position: post.part,
+    articleSection: "Engineering",
     author: { "@type": "Organization", name: SITE.name, url: SITE.url },
     publisher: { "@type": "Organization", name: SITE.name, url: SITE.url },
     isPartOf: { "@id": `${SITE.url}/#website` },
@@ -219,12 +217,6 @@ export default async function PostPage({ params }: Props) {
             <Link href="/blog" className="hover:text-ink">
               Blog
             </Link>
-            <span aria-hidden className="px-2 text-rule">
-              /
-            </span>
-            <span>
-              Part {post.part} of {SERIES.total}
-            </span>
           </nav>
           <div className="mt-5">
             <ConstraintStrip active={post.stage} waited={`Where work waited: ${post.waited.toLowerCase()}`} />
@@ -234,13 +226,6 @@ export default async function PostPage({ params }: Props) {
           <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[11.5px] text-mute">
             <time dateTime={post.published}>{formatDate(post.published)}</time>
             <span>{readingMinutes(body)} min read</span>
-            <span>
-              Part {post.part} of {SERIES.total} in{" "}
-              <Link href="/blog" className={meta}>
-                {SERIES.title}
-              </Link>
-              {post.note ? `, ${post.note}` : ""}
-            </span>
             <a href={markdownPath(post)} type="text/markdown" className={meta}>
               Read as Markdown
             </a>
@@ -254,31 +239,24 @@ export default async function PostPage({ params }: Props) {
           <Body blocks={blocks} />
         </div>
 
-        <nav aria-label="Series" className="mt-16 grid grid-cols-2 gap-4 border-t border-rule pt-6 text-sm">
+        <nav aria-label="Blog navigation" className="mt-16 grid grid-cols-2 gap-4 border-t border-rule pt-6 text-sm">
           {prev ? (
             <Link href={`/blog/${prev.slug}`} className="group">
-              <span className="plate block text-mute">Part {prev.part}</span>
+              <span className="plate block text-mute">Previous</span>
               <span className="mt-1 block font-semibold group-hover:underline">{prev.title}</span>
             </Link>
           ) : (
             <Link href="/blog" className="group">
-              <span className="plate block text-mute">The series</span>
-              <span className="mt-1 block font-semibold group-hover:underline">{SERIES.title}</span>
+              <span className="plate block text-mute">Back</span>
+              <span className="mt-1 block font-semibold group-hover:underline">All posts</span>
             </Link>
           )}
           {next ? (
             <Link href={`/blog/${next.slug}`} className="group text-right">
-              <span className="plate block text-mute">Part {next.part}</span>
+              <span className="plate block text-mute">Next</span>
               <span className="mt-1 block font-semibold group-hover:underline">{next.title}</span>
             </Link>
-          ) : (
-            <Link href="/blog#upcoming" className="group text-right">
-              <span className="plate block text-mute">
-                Parts {POSTS.length + 1} to {SERIES.total}
-              </span>
-              <span className="mt-1 block font-semibold group-hover:underline">Upcoming in the series</span>
-            </Link>
-          )}
+          ) : null}
         </nav>
       </article>
     </main>

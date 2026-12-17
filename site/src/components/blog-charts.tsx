@@ -1,7 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MACHINES, MARK, STAGES, type Stage } from "@/lib/blog";
+import { CI_AFTER, CI_BEFORE, CI_CUT, CI_END, CI_RUNS, CI_SUMMARY, DATE_TICKS, hoursToDate, median, RUNNER, RUNNER_AFTER, RUNNER_BEFORE } from "@/lib/ci-data";
+import { webglAvailable } from "@/lib/webgl";
+import { StagePlaceholder } from "./three-kit";
+
+const STAGE_LOADING = () => <StagePlaceholder className="h-[360px] md:h-[440px]" label="Loading 3D chart" />;
+const CiWall3D = dynamic(() => import("./blog-charts-3d").then((m) => m.CiWall3D), { ssr: false, loading: STAGE_LOADING });
+const CiRunner3D = dynamic(() => import("./blog-charts-3d").then((m) => m.CiRunner3D), { ssr: false, loading: STAGE_LOADING });
 
 /* ------------------------------------------------------------------------------------------------
  * Shared pieces
@@ -145,13 +153,13 @@ export function ConstraintStrip({ active, waited, compact = false }: { active: S
           return (
             <li key={s} className="flex items-center">
               {i > 0 ? (
-                <span aria-hidden className={`text-rule ${compact ? "px-1" : "px-1.5"}`}>
+                <span aria-hidden className={`text-rule ${compact ? "px-1" : "px-1 sm:px-1.5"}`}>
                   ·
                 </span>
               ) : null}
               <span
                 aria-current={on ? "step" : undefined}
-                className={`plate border ${compact ? "px-1.5 py-px text-[10px]" : "px-2 py-0.5"} ${on ? "border-ink bg-ink text-paper" : "border-rule text-mute"}`}
+                className={`plate border ${compact ? "px-1.5 py-px text-[10px]" : "px-1.5 py-0.5 sm:px-2"} ${on ? "border-ink bg-ink text-paper" : "border-rule text-mute"}`}
               >
                 {s}
               </span>
@@ -166,34 +174,9 @@ export function ConstraintStrip({ active, waited, compact = false }: { active: S
 
 /* ------------------------------------------------------------------------------------------------
  * Part 1. CI wall time, 983 runs. Hours since 2026-10-01T00:00Z, wall minutes.
- * Source: GitHub Actions runs of the deploy workflow on the development branch, conclusion success.
+ * Source: src/lib/ci-data.ts.
  * ---------------------------------------------------------------------------------------------- */
 
-const CI_T0 = Date.UTC(2026, 9, 1);
-const CI_CUT = 835.13; // 2026-11-04T19:08Z, the commit that made CI read the proof
-const CI_END = 1656; // 2026-12-09T00:00Z
-const CI_RAW = "22.8,15.90 23.4,6.93 49.1,8.98 51.9,5.97 67.4,6.32 93.5,9.00 93.9,5.87 94.4,9.32 95.2,6.32 95.4,5.90 95.8,10.00 96.5,6.22 96.8,6.05 97.0,6.18 97.7,5.98 97.9,6.27 99.7,6.08 99.9,8.92 100.0,6.77 100.7,6.95 101.0,6.63 104.6,6.15 110.7,7.32 111.0,7.32 118.2,8.45 119.0,7.80 119.5,8.10 119.9,7.13 120.3,6.87 121.4,6.65 122.1,7.20 123.5,6.50 133.3,7.18 133.7,8.12 135.5,11.95 136.0,8.88 136.2,8.37 137.1,7.52 143.1,7.25 146.0,7.05 146.4,7.25 147.1,6.58 149.0,9.20 164.3,9.40 168.7,8.13 180.3,6.97 181.4,7.38 185.3,9.42 192.6,6.98 216.0,10.50 216.2,6.53 235.0,7.18 236.9,6.88 237.0,6.08 237.8,6.18 238.8,6.68 239.5,6.88 239.9,6.15 240.4,6.28 241.9,6.17 243.8,6.15 260.9,8.75 267.4,6.47 267.5,6.23 268.5,6.05 268.7,6.03 268.9,6.23 269.1,5.95 270.0,6.38 270.2,7.05 289.1,9.02 289.5,9.43 292.4,6.57 293.3,7.10 293.6,6.35 309.6,12.90 309.8,8.67 310.5,10.65 310.9,8.60 311.2,8.85 313.2,7.38 313.4,7.35 314.7,7.03 315.9,10.00 316.6,7.53 316.9,10.23 317.6,6.32 318.0,6.68 318.7,6.92 319.0,6.38 319.2,7.27 320.5,6.82 320.9,6.72 321.0,10.75 321.3,10.90 321.5,9.85 322.0,10.77 322.7,7.00 336.0,11.30 338.4,9.32 339.3,9.27 342.7,9.57 350.1,9.50 352.3,10.30 354.8,10.05 358.4,10.58 364.7,10.53 364.9,6.63 365.2,7.38 365.8,5.72 366.5,5.92 366.9,6.93 367.2,6.72 379.1,7.68 383.3,7.17 384.0,6.98 385.1,6.42 385.6,6.47 390.5,6.17 411.3,6.27 427.4,6.60 428.7,6.35 430.6,6.12 432.4,6.02 434.4,8.57 438.1,9.93 448.6,11.25 449.5,12.15 449.9,7.33 451.1,9.62 451.8,9.57 452.9,15.22 453.4,11.98 454.5,8.03 456.2,12.50 456.8,7.75 456.9,7.12 457.0,9.72 458.2,7.15 458.8,6.80 459.0,10.35 459.2,9.78 459.6,9.98 460.1,12.72 462.3,10.75 462.8,6.43 463.5,10.13 464.0,12.32 464.4,7.00 467.9,12.13 469.3,7.57 470.6,9.20 491.2,13.58 491.4,8.08 491.6,7.75 524.7,12.10 525.1,15.53 525.4,10.02 525.7,13.50 548.6,9.10 549.8,9.12 550.4,11.50 553.7,15.43 555.1,9.43 568.4,6.00 568.7,6.25 568.8,6.17 569.0,6.55 569.1,6.38 569.5,9.52 569.7,8.87 570.1,6.37 570.3,8.17 570.7,6.63 570.9,7.35 571.3,7.02 571.6,8.30 572.0,6.87 572.5,6.15 572.7,10.37 573.1,6.13 573.4,7.37 573.7,9.20 574.3,13.70 577.0,7.52 577.9,9.53 578.8,11.72 579.3,8.48 579.6,6.55 580.5,6.35 581.2,8.18 581.6,8.25 582.0,7.15 596.3,7.90 598.0,10.27 600.2,8.52 600.7,7.62 601.4,6.63 604.2,8.28 616.0,11.33 618.5,14.52 619.7,8.78 621.6,13.18 621.8,9.68 622.4,9.12 623.2,15.52 623.8,14.78 624.3,15.27 624.9,14.02 625.5,6.83 629.9,12.87 630.4,11.68 632.6,7.92 642.7,9.23 643.1,13.53 643.6,15.55 643.9,11.15 645.7,9.17 646.5,12.10 646.7,15.55 667.4,12.02 667.7,9.37 668.0,8.83 668.4,13.65 669.1,10.78 669.9,10.17 670.5,13.82 671.0,9.10 671.4,15.22 671.7,14.20 672.8,9.82 673.2,7.72 690.3,12.80 691.3,10.17 691.8,11.08 692.1,13.88 693.2,8.95 694.1,12.83 694.5,12.32 699.9,7.25 701.4,6.98 701.8,6.52 702.2,7.08 702.6,6.83 714.5,17.53 714.7,13.98 714.9,16.03 715.2,12.07 715.7,28.13 716.8,12.25 717.3,8.03 717.5,11.97 724.6,8.23 727.3,8.12 727.5,5.92 727.9,5.35 728.1,8.13 728.4,9.02 728.6,10.38 728.8,5.98 729.1,8.47 729.2,5.87 729.4,7.87 729.7,9.72 729.8,5.28 729.9,6.05 730.2,8.07 730.4,9.80 730.6,7.67 730.7,5.95 730.9,6.22 731.0,6.62 735.1,10.15 735.3,8.18 735.4,7.25 735.9,11.25 736.4,6.28 736.9,6.00 737.3,11.12 737.5,6.23 738.8,8.27 739.1,7.18 739.7,6.10 739.9,6.27 741.5,7.98 743.7,8.50 743.9,8.03 744.1,10.05 744.4,10.52 744.9,7.52 745.1,7.33 745.3,9.80 745.4,5.70 745.6,10.72 746.0,6.48 746.8,5.57 747.0,7.45 748.1,3.58 748.4,9.52 749.0,9.45 749.1,10.95 749.6,9.17 749.9,10.43 750.1,6.08 750.5,10.97 750.7,10.45 751.2,7.00 751.6,8.55 751.8,9.55 753.2,6.88 753.5,7.93 753.7,7.92 753.7,5.85 754.2,6.12 754.4,6.12 754.6,6.98 755.0,5.95 755.3,6.87 755.4,6.75 755.9,6.00 756.2,5.77 756.9,6.10 757.1,6.00 757.4,6.20 757.7,6.02 757.9,5.98 758.5,6.05 759.3,6.77 759.8,6.95 760.1,8.63 760.6,6.98 760.9,7.20 761.5,6.35 762.4,6.05 762.8,7.45 763.1,6.32 763.3,6.15 763.6,8.32 764.4,6.28 764.6,6.32 764.8,9.70 765.2,6.20 765.5,6.53 765.8,6.18 766.5,6.12 767.4,9.75 767.6,6.97 767.8,6.37 768.0,8.07 768.2,6.32 768.3,5.90 769.1,8.32 769.7,6.42 770.5,6.72 786.8,13.28 787.6,17.53 789.0,9.60 789.7,12.35 790.0,19.07 790.2,11.32 791.1,11.02 791.6,8.90 791.9,9.98 792.1,8.37 792.5,8.78 792.8,10.55 793.0,14.13 793.6,7.15 793.7,7.37 794.8,6.05 795.2,7.23 795.4,11.17 795.9,11.62 796.4,7.40 796.9,7.03 797.8,7.17 798.3,10.13 798.9,9.88 799.4,10.32 799.8,8.62 800.2,7.92 807.0,11.30 809.5,16.67 811.5,10.87 816.6,7.08 817.1,10.32 819.4,7.10 821.9,6.68 822.9,6.68 835.7,18.17 836.0,10.57 837.3,13.48 838.0,18.30 838.3,4.50 849.4,3.82 861.5,4.35 863.3,6.55 865.3,6.95 866.2,4.37 867.0,4.22 867.2,3.77 869.0,3.73 871.7,3.92 872.3,3.75 874.0,3.72 875.3,3.63 880.9,4.80 884.6,4.95 885.4,4.33 885.9,4.93 886.4,4.52 887.3,3.88 887.5,4.22 894.4,9.53 910.2,3.47 910.3,3.33 910.5,3.63 910.9,3.32 911.4,3.35 911.8,3.42 912.1,3.60 912.9,3.37 913.4,3.35 914.3,3.60 916.5,3.47 933.6,3.40 935.2,3.38 936.3,3.45 936.3,3.50 937.0,3.38 938.1,3.88 938.3,3.38 938.5,3.83 938.6,3.43 938.7,3.42 938.8,3.53 938.8,3.43 939.0,3.45 939.6,3.42 940.2,3.53 940.3,3.68 940.3,3.42 940.9,3.62 941.1,3.58 943.1,3.67 945.0,3.87 945.5,3.78 954.7,4.97 956.0,4.83 956.2,4.58 956.7,4.68 956.8,4.62 956.8,4.58 957.0,4.77 957.1,4.43 957.4,5.00 957.9,4.70 958.3,4.70 958.3,4.70 958.5,5.13 958.6,4.70 958.8,5.03 958.9,4.65 959.5,4.33 959.7,5.08 960.1,4.02 960.4,4.60 960.5,4.83 961.0,4.68 961.1,4.28 961.2,4.73 962.1,4.87 962.4,3.93 962.5,4.40 963.1,3.73 963.3,4.75 963.7,4.20 963.8,4.05 964.2,3.67 964.6,3.88 964.9,3.82 965.1,3.70 965.5,3.67 965.8,3.70 966.2,3.63 966.4,3.67 978.5,5.47 978.9,4.58 979.2,4.63 979.3,4.85 979.5,4.85 980.2,5.00 980.3,5.43 980.4,4.87 980.7,5.50 980.8,5.08 980.9,5.13 981.1,5.03 981.2,5.27 981.5,4.83 982.1,4.22 982.3,5.18 983.3,4.18 984.6,4.58 984.7,5.27 984.8,4.53 985.0,4.22 985.2,3.98 987.3,4.03 988.2,3.93 988.6,3.75 989.2,3.72 989.6,3.75 989.9,4.02 990.0,3.78 990.2,3.73 990.5,4.32 991.0,4.25 991.6,3.63 991.9,4.03 992.7,4.13 992.9,3.97 993.5,3.83 994.9,5.12 996.3,3.78 996.4,4.35 997.0,3.88 997.6,4.60 998.0,5.17 998.1,4.47 998.5,3.90 998.9,5.23 1000.5,4.47 1001.8,4.72 1003.9,4.77 1004.1,5.00 1007.5,4.55 1007.8,4.38 1008.0,5.48 1009.7,4.20 1009.9,4.43 1012.0,3.77 1012.8,4.13 1030.0,5.18 1031.9,4.17 1032.2,4.55 1032.7,4.57 1033.4,4.28 1033.7,3.95 1034.2,3.85 1034.6,3.82 1035.0,4.58 1035.4,3.82 1035.8,3.85 1036.1,4.03 1036.8,3.75 1037.2,3.75 1037.6,3.77 1038.1,4.00 1039.8,3.73 1040.2,3.83 1040.4,3.95 1040.8,3.83 1040.9,3.78 1041.3,3.83 1041.5,3.83 1051.4,5.12 1052.3,5.42 1052.8,4.75 1052.9,4.83 1053.6,4.88 1054.3,5.08 1054.8,4.52 1055.1,4.47 1057.0,4.30 1057.4,3.90 1062.6,3.80 1064.7,3.58 1065.8,4.12 1066.3,3.70 1067.0,4.03 1067.8,3.63 1069.9,3.75 1070.6,3.65 1071.5,3.83 1072.3,3.77 1072.6,3.87 1078.2,3.58 1078.6,3.97 1079.0,3.65 1079.4,3.63 1081.8,3.53 1082.8,3.72 1083.6,3.70 1084.1,3.68 1084.4,3.55 1086.0,3.67 1087.2,3.82 1087.8,3.62 1088.2,3.72 1088.7,3.93 1089.2,3.70 1089.7,3.85 1090.2,3.77 1090.8,3.63 1091.3,3.70 1091.8,3.55 1093.2,3.63 1093.5,3.72 1094.0,3.70 1094.2,3.90 1095.0,3.63 1095.5,3.77 1096.5,4.03 1096.9,3.63 1097.5,3.95 1098.0,3.82 1124.2,5.28 1126.5,6.10 1127.3,14.93 1128.3,12.85 1128.7,15.57 1129.2,4.68 1129.4,8.97 1130.1,4.90 1130.5,15.02 1134.1,10.35 1146.8,4.98 1147.0,5.98 1147.1,4.90 1148.0,5.48 1148.3,5.33 1148.8,5.10 1148.9,5.42 1149.2,5.05 1149.3,18.93 1149.6,4.85 1149.8,19.20 1150.7,5.10 1151.0,5.17 1151.4,14.63 1152.7,5.27 1154.0,15.00 1154.4,13.72 1154.5,5.97 1155.0,5.53 1155.1,4.85 1155.2,4.02 1155.7,4.58 1157.0,4.13 1157.1,4.37 1157.3,4.35 1157.9,4.02 1158.4,4.37 1158.5,4.47 1159.1,5.18 1169.8,6.40 1180.2,3.83 1180.9,3.68 1181.2,3.63 1182.1,3.53 1182.4,3.48 1182.6,7.00 1182.8,3.52 1183.7,3.75 1184.1,3.72 1184.2,3.55 1184.3,3.77 1184.6,3.82 1185.1,3.95 1186.0,3.80 1186.7,3.73 1187.7,3.60 1187.8,4.12 1194.6,4.22 1194.9,4.05 1195.8,5.05 1196.0,4.45 1196.3,4.52 1196.4,4.07 1196.7,4.20 1197.0,15.37 1197.6,4.30 1198.1,4.18 1198.6,5.00 1198.8,4.63 1200.1,4.37 1201.1,4.13 1203.3,3.77 1204.1,3.50 1204.8,3.55 1205.4,3.47 1206.3,3.92 1206.4,3.57 1206.5,3.48 1206.7,3.60 1207.3,4.08 1207.3,3.87 1207.4,3.53 1207.5,3.77 1208.1,3.75 1208.3,3.63 1208.4,3.63 1209.3,3.35 1209.7,3.58 1210.7,3.60 1211.2,3.60 1211.8,3.67 1212.1,3.78 1212.3,4.22 1213.2,3.63 1215.2,3.83 1215.3,4.12 1217.7,3.95 1218.1,4.27 1218.6,4.02 1219.7,3.77 1220.0,4.40 1220.1,3.95 1220.2,3.90 1220.3,4.40 1220.4,4.22 1221.2,4.28 1222.0,4.23 1222.1,4.40 1222.4,4.15 1222.4,4.08 1223.2,3.92 1223.6,4.02 1233.9,3.45 1235.5,3.38 1236.1,3.50 1237.1,3.52 1245.4,3.60 1246.0,3.48 1246.3,3.48 1247.1,3.60 1247.2,3.48 1247.6,3.37 1250.0,3.35 1250.4,3.40 1251.3,3.48 1252.5,3.47 1252.6,3.18 1253.0,3.32 1253.1,3.42 1253.6,3.27 1254.1,3.35 1254.9,3.38 1255.5,3.30 1255.7,3.32 1255.9,3.52 1256.1,3.35 1256.4,3.22 1257.4,3.50 1258.3,3.37 1259.2,3.45 1259.9,3.40 1261.3,3.40 1275.3,3.40 1275.3,3.30 1276.3,3.50 1278.5,3.53 1279.4,3.45 1281.0,3.60 1292.8,4.30 1294.2,4.45 1295.1,4.32 1295.2,3.98 1296.9,4.12 1297.3,3.72 1297.9,3.82 1298.6,3.73 1298.8,3.60 1299.6,3.45 1300.3,3.53 1303.4,3.58 1304.4,3.52 1305.7,3.68 1305.8,4.03 1314.3,4.13 1314.3,4.23 1314.4,4.45 1314.7,4.25 1315.4,5.03 1315.7,4.43 1317.1,4.47 1317.5,4.28 1317.8,4.25 1318.1,4.18 1318.4,4.10 1318.5,3.92 1318.6,4.02 1318.8,4.12 1319.1,3.95 1319.4,3.67 1319.5,4.00 1320.0,3.87 1320.6,3.78 1320.9,3.77 1321.3,3.52 1321.5,3.48 1321.6,3.67 1321.7,3.50 1322.0,3.57 1322.3,3.43 1322.4,3.82 1322.8,3.73 1322.9,3.42 1323.0,3.45 1324.3,3.85 1324.4,3.52 1324.9,9.97 1325.0,3.75 1325.3,3.67 1325.4,3.77 1325.7,3.37 1325.8,3.43 1326.0,3.47 1326.2,3.88 1326.7,3.50 1326.8,3.47 1326.9,3.37 1327.0,3.38 1327.4,3.77 1327.5,3.55 1327.7,3.67 1327.8,3.43 1327.8,9.55 1328.0,3.40 1328.2,3.22 1328.2,3.35 1328.4,3.38 1328.9,3.90 1328.9,3.42 1329.1,3.45 1329.4,3.42 1329.6,3.45 1329.7,4.02 1330.0,3.55 1330.2,3.43 1330.4,3.53 1330.6,3.38 1340.0,4.05 1340.1,4.05 1341.2,4.15 1341.3,3.62 1341.5,4.05 1342.3,3.50 1342.4,3.45 1342.6,3.37 1342.8,3.30 1342.8,3.33 1343.9,3.27 1344.1,3.40 1344.2,3.18 1344.3,3.28 1344.7,3.32 1348.6,3.28 1348.7,3.17 1348.8,3.08 1348.9,3.18 1351.6,3.42 1351.7,3.22 1351.8,3.33 1351.9,3.10 1352.5,3.23 1352.7,3.37 1352.8,3.35 1363.0,3.70 1363.3,3.32 1363.5,3.27 1363.8,3.27 1364.9,3.28 1365.6,3.18 1365.8,3.25 1365.9,3.27 1366.1,3.17 1366.4,3.07 1367.1,3.27 1367.6,3.27 1368.3,3.32 1368.5,3.23 1368.6,3.27 1369.3,3.32 1369.4,3.15 1369.5,3.30 1369.7,3.17 1370.2,3.32 1370.5,3.17 1371.3,3.32 1371.3,3.17 1373.8,3.20 1374.1,3.37 1374.2,3.05 1385.7,3.23 1385.8,3.42 1386.0,3.23 1386.1,9.73 1386.8,3.40 1387.9,3.33 1388.4,3.35 1389.2,3.27 1389.4,3.20 1389.9,3.20 1390.8,3.15 1391.2,3.25 1391.4,3.20 1391.7,3.30 1392.9,3.27 1393.5,3.30 1394.0,3.27 1394.4,3.25 1394.6,3.18 1395.2,3.13 1395.5,3.47 1397.7,3.22 1397.9,3.20 1398.2,3.55 1398.3,0.53 1398.6,3.17 1399.4,3.02 1400.9,3.15 1401.0,3.33 1403.3,3.27 1404.2,3.45 1404.4,3.25 1413.1,3.30 1413.5,3.20 1413.6,3.18 1414.4,7.08 1414.6,7.12 1414.9,3.22 1415.7,3.13 1416.1,3.13 1419.5,3.15 1425.5,3.23 1434.7,3.13 1435.4,3.10 1438.1,3.28 1439.0,3.22 1444.7,3.22 1446.0,3.28 1446.8,3.15 1447.2,3.20 1456.9,19.87 1458.5,4.40 1459.9,8.92 1460.7,4.00 1460.8,4.05 1461.1,4.37 1462.7,3.87 1463.8,3.62 1464.9,3.68 1465.0,3.65 1467.9,3.43 1472.4,3.57 1473.7,4.07 1474.0,3.48 1476.3,3.98 1479.5,4.08 1482.7,4.33 1485.5,4.45 1485.7,4.37 1501.4,3.57 1507.0,0.98 1560.8,3.42 1583.0,3.37 1583.0,3.13 1583.3,3.12 1584.2,3.15 1585.8,3.12 1588.1,3.15 1589.3,3.27 1595.1,3.17 1626.5,3.73 1627.8,3.87 1628.1,4.22 1628.3,4.25 1628.5,3.82 1628.7,4.10 1632.7,6.48 1633.2,3.43";
-const CI_RUNS: { h: number; m: number }[] = CI_RAW.split(" ").map((p) => {
-  const [h, m] = p.split(",");
-  return { h: Number(h), m: Number(m) };
-});
-
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
-};
-
-const hoursToDate = (h: number, withTime = false) =>
-  new Date(CI_T0 + h * 3_600_000).toLocaleString("en-US", { month: "short", day: "numeric", ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}), timeZone: "UTC" });
-
-const DATE_TICKS = [
-  { h: 0, label: "Oct 1" },
-  { h: 336, label: "Oct 15" },
-  { h: 744, label: "Nov 1" },
-  { h: 1080, label: "Nov 15" },
-  { h: 1464, label: "Dec 1" },
-];
 
 function CiWall() {
   const [ref, width] = useWidth();
@@ -284,25 +267,24 @@ function CiWall() {
           </Tip>
         ) : null}
       </div>
-      <DataTable
-        caption="CI wall time by period"
-        head={["Period", "Successful runs", "Median minutes", "90th percentile"]}
-        rows={[
-          ["Oct 1 to Nov 4", before.length, fmt(medB), "12.3"],
-          ["Nov 4 to Dec 8", after.length, fmt(medA), "5.1"],
-        ]}
-      />
     </div>
   );
 }
 
+function CiWallTable() {
+  return (
+    <DataTable
+      caption="CI wall time by period"
+      head={["Period", "Successful runs", "Median minutes", "90th percentile"]}
+      rows={[
+        ["Oct 1 to Nov 4", CI_BEFORE.length, fmt(CI_SUMMARY.wallBefore), "12.3"],
+        ["Nov 4 to Dec 8", CI_AFTER.length, fmt(CI_SUMMARY.wallAfter), "5.1"],
+      ]}
+    />
+  );
+}
+
 /* Part 1, second panel. Runner minutes per run for the 35 runs with job details. */
-const RUNNER_RAW =
-  "185.3,17.52 630.4,95.67 667.4,30.43 671.7,53.58 699.9,19.45 727.9,9.88 731.0,18.12 744.1,27.87 750.1,16.73 755.9,17.28 763.1,18.33 769.1,32.05 793.6,24.67 811.5,22.95 867.0,5.45 910.3,3.28 938.3,3.50 954.7,5.05 959.5,4.20 964.6,3.77 980.8,4.92 989.2,3.70 997.6,4.47 1030.0,5.27 1039.8,3.72 1057.4,6.17 1304.4,3.47 1317.1,6.02 1319.4,4.95 1322.0,3.58 1325.0,5.15 1326.9,3.28 1328.2,3.30 1330.2,3.37 1342.4,4.53";
-const RUNNER: { h: number; m: number }[] = RUNNER_RAW.split(" ").map((p) => {
-  const [h, m] = p.split(",");
-  return { h: Number(h), m: Number(m) };
-});
 
 function dodge(xs: number[], r: number) {
   const placed: { x: number; dy: number }[] = [];
@@ -389,11 +371,147 @@ function CiRunner() {
           </Tip>
         ) : null}
       </div>
-      <DataTable
-        caption="Runner minutes per run, sampled runs"
-        head={["Period", "Sampled runs", "Median", "Lowest", "Highest"]}
-        rows={groups.map((g) => [g.name, g.runs.length, fmt(g.med), fmt(Math.min(...g.runs.map((d) => d.m))), fmt(Math.max(...g.runs.map((d) => d.m)))])}
-      />
+    </div>
+  );
+}
+
+function CiRunnerTable() {
+  const rows = [
+    { name: "Before Nov 4", runs: RUNNER_BEFORE },
+    { name: "From Nov 4", runs: RUNNER_AFTER },
+  ].map((g) => [g.name, g.runs.length, fmt(median(g.runs.map((d) => d.m))), fmt(Math.min(...g.runs.map((d) => d.m))), fmt(Math.max(...g.runs.map((d) => d.m)))]);
+  return <DataTable caption="Runner minutes per run, sampled runs" head={["Period", "Sampled runs", "Median", "Lowest", "Highest"]} rows={rows} />;
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * The blog index's hero strip for a featured post: the headline numbers over a sparkline of every run.
+ * ---------------------------------------------------------------------------------------------- */
+
+function Stat({ label, from, to, unit, sub }: { label: string; from?: string; to: string; unit?: string; sub: string }) {
+  return (
+    <div className="min-w-0 bg-panel px-4 py-3.5 md:px-5">
+      <div className="plate text-panel-dim">{label}</div>
+      <div className="mt-1.5 flex items-baseline gap-2 whitespace-nowrap">
+        {from ? (
+          <>
+            <span className="wide text-[1.15rem] font-bold text-panel-dim line-through decoration-panel-dim/60 md:text-[1.3rem]">{from}</span>
+            <span className="text-panel-dim" aria-hidden>
+              →
+            </span>
+          </>
+        ) : null}
+        <span className={`wide text-[1.7rem] font-extrabold leading-none tracking-[-0.01em] md:text-[2rem] ${from ? "text-go" : "text-panel-ink"}`}>{to}</span>
+        {unit ? <span className="font-mono text-[11px] text-panel-dim">{unit}</span> : null}
+      </div>
+      <div className="mt-1 font-mono text-[10.5px] text-panel-dim">{sub}</div>
+    </div>
+  );
+}
+
+function CiHero({ className }: { className: string }) {
+  const [ref, width] = useWidth(860);
+  const [hover, setHover] = useState<number | null>(null);
+  const height = 92;
+  const m = { l: 10, r: 10, t: 12, b: 10 };
+  const x = linear(0, CI_END, m.l, width - m.r);
+  const y = logScale(2, 30, height - m.b, m.t);
+  const pts = CI_RUNS.map((r) => ({ ...r, px: x(r.h), py: y(Math.min(30, r.m)) }));
+  const hv = hover !== null ? pts[hover] : undefined;
+
+  function onMove(e: React.PointerEvent<SVGSVGElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    const px = e.clientX - box.left;
+    const py = e.clientY - box.top;
+    let best = -1;
+    let dist = 14 * 14;
+    pts.forEach((p, i) => {
+      const d = (p.px - px) ** 2 + ((p.py - py) * 0.35) ** 2;
+      if (d < dist) {
+        dist = d;
+        best = i;
+      }
+    });
+    setHover(best >= 0 ? best : null);
+  }
+
+  return (
+    <figure className={`overflow-hidden border border-ink bg-panel text-panel-ink ${className}`}>
+      <div className="grid grid-cols-1 gap-px bg-panel-line sm:grid-cols-3">
+        <Stat label="Median wall time" from={fmt(CI_SUMMARY.wallBefore)} to={fmt(CI_SUMMARY.wallAfter)} unit="min" sub={`${CI_SUMMARY.before} runs before · ${CI_SUMMARY.after} after`} />
+        <Stat label="Runner minutes per push" from={fmt(CI_SUMMARY.runnerBefore)} to={fmt(CI_SUMMARY.runnerAfter)} unit="min" sub={`median of ${CI_SUMMARY.sampled} sampled runs`} />
+        <Stat label="CI runs measured" to={String(CI_SUMMARY.runs)} sub="Oct 1 to Dec 8 · deploy workflow" />
+      </div>
+      <div ref={ref} className="relative border-t border-panel-line">
+        <svg
+          width={width}
+          height={height}
+          role="img"
+          aria-label={`Sparkline of ${CI_SUMMARY.runs} CI runs. Median wall time fell from ${fmt(CI_SUMMARY.wallBefore)} to ${fmt(CI_SUMMARY.wallAfter)} minutes on November 4.`}
+          onPointerMove={onMove}
+          onPointerLeave={() => setHover(null)}
+          className="block touch-pan-y"
+        >
+          <rect x={x(CI_CUT)} y={0} width={width - x(CI_CUT)} height={height} fill="#34c27a" fillOpacity={0.05} />
+          {pts.map((p, i) => (
+            <circle key={i} cx={p.px} cy={p.py} r={1.35} fill={p.h < CI_CUT ? "#a3acb5" : "#34c27a"} fillOpacity={0.62} />
+          ))}
+          <line x1={x(0)} x2={x(CI_CUT)} y1={y(CI_SUMMARY.wallBefore)} y2={y(CI_SUMMARY.wallBefore)} stroke="#dde2db" strokeWidth="1.5" />
+          <line x1={x(CI_CUT)} x2={x(CI_END)} y1={y(CI_SUMMARY.wallAfter)} y2={y(CI_SUMMARY.wallAfter)} stroke="#34c27a" strokeWidth="1.5" />
+          <line x1={x(CI_CUT)} x2={x(CI_CUT)} y1={0} y2={height} stroke="#dde2db" strokeDasharray="3 3" strokeOpacity={0.7} />
+          {hv ? <circle cx={hv.px} cy={hv.py} r={3.5} fill={hv.h < CI_CUT ? "#dde2db" : "#34c27a"} stroke="#15181b" strokeWidth="1.5" /> : null}
+        </svg>
+      </div>
+      <figcaption className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-4 pb-2.5 pt-1 font-mono text-[10.5px] text-panel-dim md:px-5" aria-live="polite">
+        <span>Oct 1</span>
+        <span className={hv ? "text-panel-ink" : ""}>
+          {hv ? `${hoursToDate(hv.h, true)} UTC · ${fmt(hv.m, 2)} min · ${hv.h < CI_CUT ? "before" : "after"} the proof` : "Each dot is one CI run. Nov 4: CI reads the proof."}
+        </span>
+        <span>Dec 8</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+/** A hero strip for the blog index, for posts that have one. */
+export function PostHero({ slug, className = "" }: { slug: string; className?: string }) {
+  return slug === "our-ci-ran-every-check-twice" ? <CiHero className={className} /> : null;
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Figures 1 and 2 open in 3D. 2D Precision keeps the original chart; the Data table is under both.
+ * ---------------------------------------------------------------------------------------------- */
+
+type ViewMode = "3d" | "2d";
+
+function Switchable({ three, flat, table }: { three: (onUnsupported: () => void) => React.ReactNode; flat: React.ReactNode; table: React.ReactNode }) {
+  const [view, setView] = useState<ViewMode>("3d");
+  const [can3d, setCan3d] = useState(true);
+  useEffect(() => {
+    if (!webglAvailable()) {
+      setCan3d(false);
+      setView("2d");
+    }
+  }, []);
+  const unsupported = () => {
+    setCan3d(false);
+    setView("2d");
+  };
+  const btn = (on: boolean) => `plate px-3 py-1.5 transition-colors ${on ? "bg-ink text-paper" : "text-mute hover:text-ink"}`;
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-2 md:px-5">
+        <span className="plate text-mute">{view === "3d" ? "Drag to orbit · hover for each run" : "Hover for each run"}</span>
+        <div role="group" aria-label="Chart view" className="flex border border-rule">
+          <button type="button" aria-pressed={view === "3d"} disabled={!can3d} onClick={() => setView("3d")} className={`${btn(view === "3d")} disabled:cursor-not-allowed disabled:opacity-40`}>
+            3D Interactive
+          </button>
+          <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")} className={`${btn(view === "2d")} border-l border-rule`}>
+            2D Precision
+          </button>
+        </div>
+      </div>
+      {view === "3d" && can3d ? three(unsupported) : flat}
+      {table}
     </div>
   );
 }
@@ -975,9 +1093,9 @@ export const CHART_IDS = ["ci-wall", "ci-runner", "admission-sim", "swap-timelin
 export function BlogChart({ id }: { id: string }) {
   switch (id) {
     case "ci-wall":
-      return <CiWall />;
+      return <Switchable three={(off) => <CiWall3D onUnsupported={off} />} flat={<CiWall />} table={<CiWallTable />} />;
     case "ci-runner":
-      return <CiRunner />;
+      return <Switchable three={(off) => <CiRunner3D onUnsupported={off} />} flat={<CiRunner />} table={<CiRunnerTable />} />;
     case "admission-sim":
       return <AdmissionSim />;
     case "swap-timeline":

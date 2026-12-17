@@ -9,9 +9,6 @@ export type Post = {
   title: string;
   /** One or two sentences for the index, the feed and the meta description. */
   dek: string;
-  part: number;
-  /** Shown after "Part n of 7". */
-  note?: string;
   stage: Stage;
   /** Where work waited, in a few words. */
   waited: string;
@@ -19,22 +16,18 @@ export type Post = {
   published: string;
 };
 
-export type Upcoming = { part: number; title: string; stage: Stage; waited: string; status: string };
-
-export const SERIES = {
-  title: "Where the work waited",
-  total: 7,
-  summary:
-    "When agents write the code, checking it becomes the slow part. Each fix moved the bottleneck somewhere else. These posts measure where work waited, with the data from each incident.",
+export const BLOG = {
+  title: "Blog",
+  description:
+    "Engineering notes on multi-agent orchestration, compute placement, and removing bottlenecks across local machines and CI.",
 } as const;
 
-/** The published posts, in reading order. Move entries from DRAFTS (and site/drafts/blog/<slug>.md -> site/public/blog/) to publish on a cadence. */
+/** Published posts, newest first. Promote entries from DRAFTS (and move site/drafts/blog/<slug>.md -> site/public/blog/) to publish. */
 export const POSTS: Post[] = [
   {
     slug: "our-ci-ran-every-check-twice",
     title: "Our CI ran every check twice",
     dek: "Static checks were 29 of the 35 job-minutes per push, and the pre-push hook had already passed them. A commit status that names its checks cut median runner time from 21.2 to 4.2 minutes.",
-    part: 1,
     stage: "check",
     waited: "Cloud checks",
     published: "2026-12-16",
@@ -47,7 +40,6 @@ export const DRAFTS: Post[] = [
     slug: "load-75-on-one-machine-9-on-the-other",
     title: "Load 75 on one machine, 9 on the other",
     dek: "A rule in the agents' instructions failed twice. Live-load admission had a hole too: one heavy task every 4 minutes got all 12 admitted. Reserving each lease's cost for its whole life admitted 4.",
-    part: 2,
     stage: "place",
     waited: "Choosing a machine",
     published: "2026-12-16",
@@ -56,7 +48,6 @@ export const DRAFTS: Post[] = [
     slug: "60-refusals-over-swap-nobody-was-using",
     title: "60 refusals over swap nobody was using",
     dek: "The desktop refused heavy work 60 times in 100 minutes over 33 GB of swap that nothing was paging. Then the paging rate averaged an 800-pages-a-second burst down to 55.",
-    part: 3,
     stage: "place",
     waited: "A false full signal",
     published: "2026-12-16",
@@ -65,61 +56,14 @@ export const DRAFTS: Post[] = [
     slug: "our-merge-train-usually-carried-one-commit",
     title: "Our merge train usually carried one commit",
     dek: "We batched up to 8 changes into one pre-push run. 73 of the 87 trains that landed carried one. At a 29% failure rate the best batch size is 3.",
-    part: 4,
-    note: "a flashback to October 31",
     stage: "land",
     waited: "Landing",
     published: "2026-12-16",
   },
 ];
 
-export const UPCOMING: Upcoming[] = [
-  {
-    part: 2,
-    title: "Load 75 on one machine, 9 on the other",
-    stage: "place",
-    waited: "Choosing a machine",
-    status: "Publishing next — from the November 12 overload and full-life lease reservation fix.",
-  },
-  {
-    part: 3,
-    title: "60 refusals over swap nobody was using",
-    stage: "place",
-    waited: "A false full signal",
-    status: "Drafted — from the November 21 swap refusal log and paging-rate fix.",
-  },
-  {
-    part: 4,
-    title: "Our merge train usually carried one commit",
-    stage: "land",
-    waited: "Landing",
-    status: "Drafted — from the October 31 to November 3 merge train logs.",
-  },
-  {
-    part: 5,
-    title: "Three bottlenecks in two days",
-    stage: "check",
-    waited: "Full checks, then uncommitted work, then slow tests",
-    status: "Waits on a week-long window after the last fix.",
-  },
-  {
-    part: 6,
-    title: "Three machines, three different limits",
-    stage: "place",
-    waited: "Hardware",
-    status: "Waits on a benchmark of 1 to 12 agent loops on all three machines.",
-  },
-  {
-    part: 7,
-    title: "A 5-second check waited 12 minutes",
-    stage: "check",
-    waited: "The automation itself",
-    status: "Waits on the tuner fix and a second timeline.",
-  },
-];
-
 /**
- * One color per machine for the whole series. Validated as a set on the sheet surface (#f6f7f4):
+ * One color per machine across blog charts. Validated as a set on the sheet surface (#f6f7f4):
  * all-pairs CVD ΔE ≥ 9.4, normal-vision ΔE ≥ 19.2, contrast ≥ 3:1.
  */
 export const MACHINES = {

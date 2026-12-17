@@ -1,6 +1,6 @@
 # Our merge train usually carried one commit
 
-Part 4 of 7 in "Where the work waited", a flashback to October 31. Published December 16, 2026.
+Published December 16, 2026.
 Where work waited: land. Finished changes waited in line for one slow check at a time.
 Web version, with charts: https://heijunka.ai/blog/our-merge-train-usually-carried-one-commit
 

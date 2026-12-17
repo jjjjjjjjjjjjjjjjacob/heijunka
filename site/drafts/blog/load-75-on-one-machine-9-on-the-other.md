@@ -1,6 +1,6 @@
 # Load 75 on one machine, 9 on the other
 
-Part 2 of 7 in "Where the work waited". Published December 16, 2026.
+Published December 16, 2026.
 Where work waited: place. Work piled onto one machine while the other one sat nearly idle.
 Web version, with charts: https://heijunka.ai/blog/load-75-on-one-machine-9-on-the-other
 

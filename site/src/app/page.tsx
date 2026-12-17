@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CodeBlock } from "@/components/code-block";
 import { FloorSim } from "@/components/floor-sim";
 import { InstallBar } from "@/components/install-bar";
+import { FleetTopology3D } from "@/components/lazy-3d";
+import { UseCases } from "@/components/use-cases";
 import { SKIP_WHEN, USE_WHEN } from "@/app/docs/compare/fit";
 import { plain, QUESTIONS } from "@/app/docs/faq/questions";
 import { Ticks } from "@/app/docs/faq/ticks";
@@ -124,10 +126,15 @@ export default function Home() {
       <section className="mx-auto max-w-[1240px] px-5 pb-12 pt-16 md:px-8 md:pb-14 md:pt-24">
         <h1 className="wide text-balance text-[clamp(2.4rem,6.6vw,5.5rem)] font-extrabold leading-[0.93] tracking-[-0.025em]">{SITE.tagline}</h1>
         <div className="mt-10 grid grid-cols-1 items-end gap-8 md:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-14">
-          <p className="max-w-[54ch] text-[17px] leading-relaxed text-graphite md:text-lg">
-            heijunka is a headless, harness-agnostic CLI. It orchestrates Claude Code, Codex, Antigravity, OpenCode and Pi, carries mail between them, and starts
-            heavy work only on the machine that has room for it. No daemon, no control plane.
-          </p>
+          <div className="max-w-[56ch]">
+            <p className="semiwide text-balance text-[1.35rem] font-semibold leading-snug tracking-[-0.005em] text-ink md:text-[1.55rem]">
+              Stop melting your laptop while your other machines sit idle.
+            </p>
+            <p className="mt-4 text-[17px] leading-relaxed text-graphite md:text-lg">
+              heijunka is a headless, harness-agnostic CLI. It orchestrates Claude Code, Codex, Antigravity, OpenCode and Pi, carries mail between them, and starts
+              heavy work only on the machine that has room for it. When no machine has room, the run exits 75 and says why. No daemon, no control plane.
+            </p>
+          </div>
           <InstallBar />
         </div>
       </section>
@@ -139,11 +146,14 @@ export default function Home() {
           <a href={`${SITE.github}/blob/main/src/hosts/admission.ts`} className="underline decoration-rule underline-offset-2 hover:text-ink" rel="noreferrer">
             src/hosts/admission.ts
           </a>{" "}
-          with its default costs and limits. The sample hosts are fixed readings, not live telemetry.
+          with its default costs and limits. The sample hosts are fixed readings, not live telemetry. The Without heijunka view starts every run on the laptop
+          and uses the same formula only to estimate the load.
         </p>
       </div>
 
       <div className="mt-16 md:mt-24">
+        <UseCases />
+
         <Section
           id="placement"
           owner="heijunka run · hosts · lease"
@@ -325,6 +335,7 @@ heijunka send backend --task \\
           title="A visible floor"
           aside={
             <>
+              <FleetTopology3D />
               <ol className="border border-rule bg-sheet">
                 {VIEWS.map((v) => (
                   <li key={v.key} className="grid grid-cols-[2.5rem_1fr] gap-x-2 border-b border-rule px-4 py-3 last:border-0 sm:grid-cols-[2.5rem_11rem_1fr]">
@@ -344,7 +355,7 @@ heijunka ui --install     # keep it running: launchd or systemd --user`}
         >
           <p>
             <code className="text-[0.86em] text-ink">heijunka ui</code> serves a local dashboard over live server-sent events. One background loop polls the fleet, so every
-            open tab shares one SSH mux. Keys 1 to 5 switch views.
+            open tab shares one SSH mux. Keys 1 to 5 switch views. The 3D preview here is view 2, 3D Space, on the simulator&apos;s sample hosts.
           </p>
           <Facts
             items={[
