@@ -1,20 +1,16 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/code-block";
 import { A, C, DocHeader, Formula, H2, H3, Note, OL, P, Pager, Table, UL } from "@/components/prose";
-import { pageFor } from "@/lib/docs-nav";
+import { DocMeta, docMetadata } from "../doc-meta";
 
 const HREF = "/docs/placement";
 
-export const metadata: Metadata = {
-  title: "Placement",
-  description: pageFor(HREF).summary,
-  alternates: { canonical: HREF },
-};
+export const metadata = docMetadata(HREF);
 
 export default function Placement() {
   return (
     <article>
       <DocHeader href={HREF} />
+      <DocMeta href={HREF} />
 
       <H2 id="admission">Admission math</H2>
       <P>
@@ -163,7 +159,7 @@ export default function Placement() {
           ],
           [
             "69",
-            "heijunka could not start the command, and no part of it ran: the host did not answer, the commit did not reach it, the tree could not be made, or the heijunka there is too old.",
+            "heijunka could not start the command, and no part of it ran (EX_UNAVAILABLE): the host did not answer, the commit did not reach it, the tree could not be made, or the heijunka there is too old.",
             "The command is not at fault. Try again later.",
           ],
           ["other", "The command's own exit code.", <>Do not pipe the run into <C key="t">tail</C>: that hides it.</>],

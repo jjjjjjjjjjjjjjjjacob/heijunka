@@ -2,11 +2,13 @@ import Link from "next/link";
 import { HexMark } from "@/components/hex-mark";
 import { SITE } from "@/lib/site";
 
+/** `wide`: shown only from the md breakpoint up. */
 const NAV = [
-  { href: "/docs", label: "Docs" },
-  { href: "/docs/placement", label: "Placement" },
-  { href: "/docs/harnesses", label: "Harnesses" },
-  { href: "/docs/cli", label: "CLI" },
+  { href: "/docs", label: "Docs", wide: false },
+  { href: "/docs/placement", label: "Placement", wide: true },
+  { href: "/docs/harnesses", label: "Harnesses", wide: true },
+  { href: "/docs/cli", label: "CLI", wide: true },
+  { href: "/blog", label: "Blog", wide: false },
 ] as const;
 
 export function SiteHeader() {
@@ -19,8 +21,8 @@ export function SiteHeader() {
         </Link>
         <span className="hidden font-mono text-[11px] text-mute sm:inline">v{SITE.version}</span>
         <nav aria-label="Primary" className="ml-auto flex items-center gap-5 text-sm">
-          {NAV.map((item, i) => (
-            <Link key={item.href} href={item.href} className={`text-graphite hover:text-ink ${i > 0 ? "hidden md:inline" : ""}`}>
+          {NAV.map((item) => (
+            <Link key={item.href} href={item.href} className={`text-graphite hover:text-ink ${item.wide ? "hidden md:inline" : ""}`}>
               {item.label}
             </Link>
           ))}

@@ -1,15 +1,10 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/code-block";
 import { A, C, DocHeader, H2, Note, OL, P, Pager, Table } from "@/components/prose";
-import { pageFor } from "@/lib/docs-nav";
+import { DocMeta, docMetadata } from "../doc-meta";
 
 const HREF = "/docs/cli";
 
-export const metadata: Metadata = {
-  title: "CLI reference",
-  description: pageFor(HREF).summary,
-  alternates: { canonical: HREF },
-};
+export const metadata = docMetadata(HREF);
 
 type Command = { usage: string; does: React.ReactNode };
 
@@ -96,6 +91,10 @@ const LIFECYCLE: Command[] = [
   { usage: "heijunka worktree ls | prune", does: "Task worktrees. prune removes closed, clean ones." },
   { usage: "heijunka mcp", does: "The stdio MCP server: mail, task, program and placement tools." },
   { usage: "heijunka hook <event> --harness claude|codex", does: "The hook entry point for SessionStart, UserPromptSubmit, PostToolUse and Stop." },
+  {
+    usage: 'heijunka hook guard [--command "<cmd>"] [--dir <dir>] [--mode advise|block] [--json]',
+    does: "A PreToolUse command guard driven by the heijunka.yml workloads, gates and capabilities. It suggests the heijunka run command to use.",
+  },
   { usage: "heijunka audit --thread <id>", does: "Rebuild a thread's timeline from the append-only audit log." },
   { usage: "heijunka version", does: "Print the version." },
 ];
@@ -104,6 +103,7 @@ export default function Cli() {
   return (
     <article>
       <DocHeader href={HREF} />
+      <DocMeta href={HREF} />
       <P>
         Every command is a short process that exits. Run <C>heijunka help</C> for the full list, including the optional scout, secrets and iMessage bridge.
       </P>

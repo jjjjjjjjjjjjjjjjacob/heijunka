@@ -1,5 +1,9 @@
 # heijunka
 
+[![npm version](https://img.shields.io/npm/v/heijunka.svg)](https://www.npmjs.com/package/heijunka)
+[![CI](https://github.com/jjjjjjjjjjjjjjjjacob/heijunka/actions/workflows/ci.yml/badge.svg)](https://github.com/jjjjjjjjjjjjjjjjacob/heijunka/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Production leveling for AI coding agents.**
 
 `heijunka` is a headless, harness-agnostic CLI for multi-harness orchestration, cross-provider agent messaging, and live compute placement across your machines. No daemon, no control plane.
@@ -9,7 +13,7 @@
 - **Single `/orchestrate` entry point + official `pstack`:** Integrates directly with Lauren Tan's (`@poteto`) upstream [`cursor/plugins`](https://github.com/cursor/plugins) `pstack` playbooks so you invoke `/orchestrate` once—scaling smoothly from a focused single-thread task (`poteto-mode`) up to multi-provider, multi-machine orchestration.
 - **Visible floor:** `heijunka ui` opens a local real-time dashboard showing live tasks, project & git branch context, active sessions, host headroom, Gantt flow, refusal causes, and AIMD governor state.
 
-Website: [heijunka.ai](https://heijunka.ai)
+**Links:** [Website](https://heijunka.ai) · [Docs](https://heijunka.ai/docs) · [Compare & When to Use](https://heijunka.ai/docs/compare) · [FAQ](https://heijunka.ai/docs/faq) · [Engineering Blog](https://heijunka.ai/blog) · [For AI Agents (`llms.txt`)](https://heijunka.ai/llms.txt)
 
 ---
 
@@ -20,9 +24,10 @@ Website: [heijunka.ai](https://heijunka.ai)
 npx heijunka init
 npm i -g heijunka
 # or: bun add -g heijunka
+# or: curl -fsSL https://heijunka.ai/install.sh | sh
 
 # Or build from source
-git clone <this repo> && cd heijunka
+git clone https://github.com/jjjjjjjjjjjjjjjjacob/heijunka.git && cd heijunka
 bun install
 bun run link               # compiles dist/heijunka -> ~/.local/bin/heijunka
 
@@ -34,6 +39,26 @@ heijunka ui --open         # open the live localhost dashboard (http://127.0.0.1
 ```
 
 Inside an existing coding session, invoke `/orchestrate` instead of `heijunka chat`.
+
+---
+
+## When to use heijunka
+
+Use `heijunka` when you run multiple coding agents across one or more machines and hit real floor constraints:
+
+- **Parallel agents thrashing CPU, RAM, or swap** on a laptop while a desktop or Linux box sits idle.
+- **Mixing harnesses** (for example, Claude Code for architecture/UI, Codex for bulk refactors/machine control, Antigravity for independent reviews) and wanting shared SQLite mail, git worktree isolation, and an independent verifier gate.
+- **Heterogeneous hardware routing** — sending iOS Simulator runs to macOS (`--needs xcode`), Docker integration suites to Linux (`--needs docker`), and keeping your interactive laptop responsive.
+- **Using `poteto-mode` (`pstack`) across runtimes** via one `/orchestrate` entry point.
+
+| Approach | Cross-provider mail & verifier | Live multi-host CPU/RAM/swap admission | Zero daemon / local SQLite |
+| --- | --- | --- | --- |
+| **`heijunka`** | Yes (Claude, Codex, agy, OpenCode, Pi, custom YAML) | Yes (`exit 75` refusals, SSH snapshots, warm worktree pools) | Yes |
+| **Python agent frameworks** (LangGraph, CrewAI) | SDK/API workflow graphs, not CLI coding harnesses | No host-level OS telemetry or SSH lease placement | App runtime |
+| **Single-harness subagents** | One vendor / one host | No cross-machine headroom or swap paging guards | Session-bound |
+| **DIY `tmux` / SSH scripts** | Ad-hoc files, no task contracts or verifier loop | Static host pinning; stale load/swap blind spots | Ad-hoc |
+
+See the full breakdown at [heijunka.ai/docs/compare](https://heijunka.ai/docs/compare) and [heijunka.ai/docs/faq](https://heijunka.ai/docs/faq).
 
 ---
 

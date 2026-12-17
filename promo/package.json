@@ -1,0 +1,27 @@
+{
+  "name": "heijunka-promo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Launch videos for heijunka, built with Remotion.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit",
+    "render:16x9": "remotion render HeijunkaLaunch16x9 out/heijunka-launch-16x9.mp4",
+    "render:9x16": "remotion render HeijunkaShort9x16 out/heijunka-short-9x16.mp4",
+    "render": "npm run render:16x9 && npm run render:9x16",
+    "stills": "node scripts/stills.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "@remotion/fonts": "4.0.550",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}

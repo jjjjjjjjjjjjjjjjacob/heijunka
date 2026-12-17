@@ -1,0 +1,911 @@
+# heijunka: the complete docs
+
+> heijunka is a headless, harness-agnostic CLI for AI coding agents. It orchestrates Claude Code, Codex, Antigravity, OpenCode and Pi, carries mail and contracted tasks between them, and starts heavy work only on a machine that has room for it, with no daemon and no control plane.
+
+This file holds every page of the heijunka docs at https://heijunka.ai/docs, in reading order, as Markdown. Version 0.1.0. MIT license. Source code: https://github.com/jjjjjjjjjjjjjjjjacob/heijunka. The index of this site for agents is https://heijunka.ai/llms.txt.
+
+Install with any one of these:
+
+```sh
+npx heijunka init
+npm i -g heijunka
+bun add -g heijunka
+curl -fsSL https://heijunka.ai/install.sh | sh
+```
+
+Contents: Quickstart, Placement, Harnesses, CLI reference, When to use heijunka, FAQ.
+
+## Quickstart
+
+Install heijunka, learn its model, and place your first run across two machines.
+
+Source: https://heijunka.ai/docs
+
+### Install
+
+Run directly with `npx heijunka`, or install globally to put `heijunka` on your PATH.
+
+```sh
+npx heijunka init         # run without a global install
+npm i -g heijunka
+bun add -g heijunka
+curl -fsSL https://heijunka.ai/install.sh | sh
+
+heijunka version          # 0.1.0
+```
+
+- The unscoped `heijunka` package, which `npx heijunka` runs, pulls the matching prebuilt binary from `@heijunka/darwin-arm64`, `@heijunka/darwin-x64`, `@heijunka/linux-x64` or `@heijunka/linux-arm64`. npm installs only the one that matches your machine. On any other platform the launcher runs the bundled JavaScript on Bun 1.3 or later.
+- The install script at https://heijunka.ai/install.sh downloads the matching binary from the latest GitHub release into `~/.local/bin`. With no release for your platform, it falls back to `bun add -g`, then `npm i -g`.
+- From source: clone the repository, run `bun install`, then `bun run link`. That compiles `dist/heijunka` and links it into `~/.local/bin`.
+
+### Mental model
+
+Heijunka is the Toyota Production System term for production leveling: spread work evenly across the line instead of piling it on one station. heijunka applies it to coding agents. Six nouns cover the whole tool.
+
+| Noun | What it is |
+| --- | --- |
+| Host | A machine in `fleet.yaml`. heijunka reads its live load, memory, pressure, swap and simulators when work starts, over SSH. |
+| Lease | A slot of one kind (`heavy`, `check`, `sim`, `agent`, `dev`) on one host. It reserves that kind's cost for its whole life. |
+| Run | `heijunka run` takes a lease, runs one command under it, and releases it when the command ends. |
+| Role | A persistent agent definition, such as backend, reviewer or mobile. A role in a project is an instance, addressed as `role@project`. |
+| Task | A contract handed to a role: a brief, a done-when condition, the evidence it needs, and an independent verifier. |
+| Mail | A SQLite inbox that every harness reads and writes, through MCP and turn-boundary hooks. |
+
+There is no daemon and no control plane. Each command is a short process: it reads your config, probes hosts over SSH, writes state to SQLite under `~/.local/state/heijunka`, and exits. `heijunka watch` is optional. It retries stranded mail and clears stale locks from launchd or systemd.
+
+### First run
+
+1. `heijunka init` detects your harnesses, writes `~/.config/heijunka/policy.yaml` with only the values you change, installs the starter roles, and scaffolds `.agents/heijunka/` in the current repository. It asks before it touches `~/.claude` or `~/.codex`, and it is safe to run again.
+2. `heijunka doctor --probe` checks paths, harnesses, models, hooks and config. Add `--fleet` to check every host.
+3. Start an orchestrator. Inside an existing Claude Code, Codex or other session, type `/orchestrate`. From a shell, run `heijunka chat`. Add `--harness codex`, `agy`, `opencode`, `pi` or a custom adapter id to pick the harness.
+4. `heijunka ui --open` opens the floor at `http://127.0.0.1:4820`.
+
+### fleet.yaml: the machines
+
+List your machines once. Every machine can share the same file: heijunka finds itself by `hostnames` or `match`, treats that entry as local, and reaches the others over SSH.
+
+```yaml
+# ~/.config/heijunka/fleet.yaml
+hosts:
+  - name: workstation
+    ssh: workstation              # an alias from ~/.ssh/config
+    hostnames: [workstation.local]
+    role: worker
+    caps: { heavy: 4, check: 10 }
+  - name: linux-worker
+    ssh: linux-worker
+    match: { os: linux, arch: x64 }
+    role: worker
+    tags: [docker, linux]
+    caps: { heavy: 2, check: 8 }
+  - name: laptop
+    ssh: laptop
+    hostnames: [laptop.local]
+    role: interactive             # placement prefers workers for background work
+    caps: { heavy: 1, check: 4 }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Lowercase letters, digits, `-` or `_`. Unique in the fleet. |
+| `ssh` | The SSH alias, or `null` for this machine. At most one host can be `null`. |
+| `hostnames`, `match` | How a shared file finds the local host. `HEIJUNKA_HOST` overrides both. |
+| `role` | `worker`, `build`, `interactive` or `general`. Role weight 0.15 biases placement. |
+| `caps` | Hard caps on live leases per kind. Unset means no cap. |
+| `limits`, `costs` | Override the default limits and per-kind costs. See Placement: https://heijunka.ai/docs/placement.md |
+| `tags`, `priority`, `repo_roots` | Static capabilities, a tie-break bias, and where each repository lives on that host. |
+
+### heijunka.yaml: the project
+
+A project file names its workloads, its full gates and the capabilities its commands need. heijunka reads the first of `heijunka.yml`, `heijunka.yaml`, `.heijunka.yml` and `.heijunka.yaml` at the repository root, then the same two names under `.agents/heijunka/`.
+
+```yaml
+# heijunka.yaml
+gates:
+  commands: [check]               # "bun run check" is a full gate
+
+capabilities:
+  checks:
+    xcode: xcodebuild -version    # passes when it exits 0 on that host, now
+    docker: docker info
+  rules:
+    - { when: xcodebuild, needs: [xcode] }
+
+workloads:
+  unit:
+    kind: check
+    match: ["test:unit"]
+  e2e:
+    kind: heavy
+    cores: 6
+    mem_gib: 10
+    needs: [docker]
+    match: ["test:e2e"]
+  ios:
+    kind: sim
+    needs: [xcode]
+```
+
+Now place work. A command that matches a workload pattern takes that workload's kind, cost and needs.
+
+```sh
+heijunka hosts --caps                  # what every host admits now
+heijunka run -- bun run test:unit      # workload "unit": a check
+heijunka run -- bun run test:e2e       # workload "e2e": heavy, only on a host with docker
+heijunka run --workload ios -- xcodebuild test -scheme App
+```
+
+A run with no room exits 75 and names the bottleneck on every host. Add `--wait`, or `--wait=30m`, to wait for the first host with room.
+
+### Where files live
+
+| Path | Holds |
+| --- | --- |
+| `~/.config/heijunka/fleet.yaml` | Hosts. Shared across machines. |
+| `~/.config/heijunka/policy.yaml` | Models, router, limits, adapters, pstack, runs, workloads. |
+| `~/.config/heijunka/local.yaml` | Per-machine overrides that you do not share. |
+| `~/.config/heijunka/roles/` | One `<role>.yaml` plus `<role>.md` per role. |
+| `~/.local/state/heijunka/` | SQLite state, run directories, and the append-only JSONL audit log. |
+
+`HEIJUNKA_CONFIG_HOME` and `HEIJUNKA_STATE_HOME` move each root. `HEIJUNKA_HOME` moves both, for tests and sandboxes. See the config layers in the CLI reference for precedence: https://heijunka.ai/docs/cli.md
+
+## Placement
+
+How a host admits or refuses work, and what heijunka does with each answer.
+
+Source: https://heijunka.ai/docs/placement
+
+### Admission math
+
+Before a unit of work starts, heijunka probes every host it may use and asks one question per host: with this unit added, does the host stay inside its limits? Two sums of lease costs feed the answer.
+
+- `starting`: the cost of live leases younger than 3 minutes. `load1` is a one-minute moving average, so their load does not show yet. After 3 minutes it shows about 95% of a steady load.
+- `reserved`: the cost of every live lease. A task's gates run long after the task starts, so a quiet lease still holds its room.
+
+```text
+load_after = (max(load1 + starting.cores, reserved.cores) + cost.cores) / cores      must be <= load_per_core
+mem_after  = mem_total - max(mem_used + starting.mem, reserved.mem) - cost.mem       must be >= mem_reserve
+
+headroom = min(1 - load_after / load_per_core, (mem_after - mem_reserve) / (mem_total - mem_reserve))
+score    = headroom + role_bias + 0.01 * priority
+```
+
+Measured use already holds the older leases' running work. The reservation holds their quiet work. Taking the larger of the two counts each lease once. Every admitted host gets a score, and the highest score wins. Ties keep the order of `fleet.yaml`.
+
+#### Role bias
+
+`placement.role_weight` (default 0.15) moves background work off interactive machines. `--prefer worker|build|interactive|local|any`, or a workload's `prefer`, changes the table.
+
+| Work | worker, build | interactive | general |
+| --- | --- | --- | --- |
+| heavy, check, gate | +0.15 | -0.15 | 0 |
+| sim | +0.075 | -0.075 | 0 |
+| agent, dev | +0.0375 | 0 | 0 |
+
+#### Default limits
+
+Limits scale with each host. Override any of them per host under `limits`.
+
+| Limit | Default | Refuses when |
+| --- | --- | --- |
+| `load_per_core` | 1.0 | load_after is above it |
+| `mem_reserve_gib` | max(2 GiB, 10% of memory) | mem_after is below it |
+| `pressure` | `normal` | the kernel reports a higher level |
+| `swap_gib` | 25% of memory | swap is past it and pressure is not normal, or no rate is known yet |
+| `swap_pages_per_s` | 64 | pages move faster, in either direction |
+| `swap_growth_pages_per_s` | 1 | heavy or sim work, and pages go to swap this fast or faster |
+| `sims` | max(1, floor(memory GiB / 16)) | a sim lease would pass it |
+
+```yaml
+# ~/.config/heijunka/fleet.yaml
+hosts:
+  - name: workstation
+    ssh: workstation
+    limits: { load_per_core: 1.25, mem_reserve_gib: 8 }
+    costs:
+      heavy: { cores: 6, mem_gib: 12 }
+    caps: { heavy: 4 }
+```
+
+The landing-page simulator at https://heijunka.ai runs a port of `src/hosts/admission.ts` with these defaults.
+
+### Default costs
+
+A lease reserves its kind's cost from the moment it starts. Pick the smallest kind that fits the work.
+
+| Kind | Cores | Memory | Use it for |
+| --- | --- | --- | --- |
+| `heavy` | 5 | 8 GiB | Full test suites, multi-workspace builds, Docker integration, full gates |
+| `sim` | 4 | 8 GiB | An iOS Simulator or Android Emulator run |
+| `check` | 2 | 2 GiB | Targeted tests, typecheck, lint, contract smokes |
+| `agent` | 1 | 2 GiB | One agent loop |
+| `dev` | 1 | 2 GiB | A long-running dev server (`--port <n>`) |
+
+A workload's `cores` and `mem_gib` override its kind's cost. With `runs.auto_tune` on (the default), heijunka learns from run telemetry. A heavy command with at least 3 successful runs in 14 days, whose p90 stays under 2,560 MB RSS, 250% CPU and 2 minutes, runs as a check. A check whose p90 reaches 4,096 MB or 450% CPU gets a larger learned cost. Gates, landings, exclusive runs and sim workloads are never down-classified.
+
+### Memory pressure: macOS and Linux
+
+| Probe | macOS | Linux |
+| --- | --- | --- |
+| Pressure | `kern.memorystatus_vm_pressure_level`: 1 normal, 2 warn, 4 critical | PSI, `/proc/pressure/memory` (kernel 4.20 or later): warn at `some avg10 >= 10`, critical at `full avg10 >= 5` |
+| Available | `kern.memorystatus_level` | `MemAvailable` from `/proc/meminfo` |
+| Swap pages | `vm_stat` Swapins and Swapouts | `/proc/vmstat` pswpin and pswpout |
+| Simulators | Booted iOS simulators | Running Android emulators |
+
+macOS keeps free pages low on purpose and fills memory with cache and compressed pages, so a free-page count says little. heijunka reads the level the kernel itself acts on. On Linux without PSI the level is `unknown`. That level does not refuse work by itself, but swap past its limit then refuses as if under pressure.
+
+### Swap paging, not swap size
+
+Swap that an earlier overload left behind is not a problem by itself. Active paging is. heijunka compares the swap page counters with a reading 1 to 2 minutes old and applies these rules in order:
+
+1. Paging faster than 64 pages/s, in or out, refuses any work at any swap size. The host is short of memory now.
+2. For heavy and sim work, 1 page/s or more written to swap refuses. Swap that grows below the paging rate still means memory is running out.
+3. Swap past its limit refuses while pressure is not normal, and while no rate is known yet.
+4. Leftover swap with no paging and normal pressure admits work.
+
+The thresholds come from real hosts. An overloaded 64 GB build host paged 3,500 to 53,000 pages/s. The same host with 33.6 GB of leftover swap read 0 pages/s for a whole minute. 64 pages/s is 1 MiB a second with 16 KiB pages: far above the quiet reading, far below a real overload.
+
+### Exit 75 and exit 69
+
+| Exit | Means | Do |
+| --- | --- | --- |
+| 75 | No host can admit the work now (EX_TEMPFAIL). stderr names every host, every cause, and the leases there. | Wait (`--wait`), free a host, or route elsewhere. Never start the work anyway. |
+| 69 | heijunka could not start the command, and no part of it ran (EX_UNAVAILABLE): the host did not answer, the commit did not reach it, the tree could not be made, or the heijunka there is too old. | The command is not at fault. Try again later. |
+| other | The command's own exit code. | Do not pipe the run into `tail`, because that hides it. |
+
+```text
+$ heijunka run --kind heavy -- bun test        # stderr, exit 75
+heijunka: no host can admit heavy work "bun test".
+workstation: load 0.91 per core, 1.12 with this work (limit 1.00); 0.0 GB memory available with this work (reserve 6.4 GB); memory pressure warn (limit normal); paging 3512 pages/s (limit 64), with swap 9.4 GB in use; 2 heavy leases: bun test (backend@app), build:ios (mobile@app); 1 check lease: lint (reviewer@app)
+linux-worker: 1.0 GB memory available with this work (reserve 3.2 GB); swap grows: 4.0 pages/s to swap (limit 1 for heavy and sim work), with swap 2.2 GB in use; 1 heavy lease: test:e2e (backend@app)
+laptop: 3.0 GB memory available with this work (reserve 3.6 GB); 1 agent lease: orchestrator (orchestrator@app)
+Heijunka told orchestrator@app. Try again later, or add --wait.
+```
+
+The orchestrator also gets a `placement:<kind>` notice, once per host and cause per 10 minutes. With `--wait`, the run prints which host holds it back, waits up to the given time, and starts on the first host with room.
+
+### Full gates and landings
+
+A full gate is a project's whole check run. Once it starts it fans out far past one heavy run's cost, so each host runs one gate at a time. A landing is a merge train's gates, and it goes first.
+
+| Work | How to mark it | Waits for |
+| --- | --- | --- |
+| Full gate | `--gate`, a `gates.commands` name as a word in the command (`name:suite` counts), or a workload with `kind: gate` | Another gate or a landing on the host |
+| Landing | `--landing --host <name>` | Memory pressure, swap, another landing, or a running gate. Not load, memory or caps. |
+| Plain heavy | none | A landing that runs or waits on the host |
+| check, agent, dev, sim | none | Nothing extra. They run beside a landing when headroom allows. |
+
+A gate that runs under `--lease <ref>` or `HEIJUNKA_LEASE` marks that lease as a gate while it runs, so a second gate still waits. A workload with `exclusive: host` needs an idle host.
+
+### Snapshots, commits and warm pools
+
+- `--snapshot` commits your uncommitted edits through a temporary `GIT_INDEX_FILE`. Your index and working tree stay as they are. heijunka sends that commit to the host with room.
+- `--commit <rev>` runs an existing commit, on any host.
+- The run uses a warm worktree pool slot: `runs.warm_pool`, 2 per repository by default, 0 to turn it off, `--warm-pool=N` or `--no-warm-pool` per run. A slot keeps its dependencies. When the lockfile hash matches, heijunka skips the install.
+- Lockfiles it knows: `bun.lock`, `bun.lockb`, `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`. Each gets its own frozen install.
+- `runs.snapshot` sets the default: `never` (or `false`), `always` (or `true`), or `remote` and `auto`, which snapshot only when a remote host wins. When this machine wins, the run uses your directory in place.
+
+### Teardown through stdin
+
+The command runs in its own process group under a holder process. The holder renews the lease while the command runs. It removes the tree and releases the lease only after every process group of the run is gone, so a lease never ends before its work.
+
+The holder is always a child of `heijunka run`, here or at the far end of ssh, with a pipe on its stdin. If the caller dies or stops, even by `SIGKILL`, the pipe ends and the holder stops every group the same way a signal does. No orphaned test runners stay on a remote host.
+
+A `heijunka run` inside another run's command reuses the outer lease (`HEIJUNKA_LEASE`) when the kind is the same and you give no `--host` or `--lease`. One nested run at a time uses it. A second takes a lease of its own.
+
+### AIMD governor
+
+`heijunka watch` steps a governor for each host's heavy and check caps (`runs.governor`, on by default). It works like TCP congestion control.
+
+| Step | Rule |
+| --- | --- |
+| Stress | Swap paging above swap_pages_per_s, memory pressure warn or critical, or load per core above 1.25 times load_per_core |
+| Decrease | Halve the dynamic cap (never below 1), then hold for a 5-minute cooldown |
+| Increase | Add 1 after 15 minutes of clean samples, up to the cap in fleet.yaml |
+| Ceiling | Without a configured cap: heavy max(1, floor(cores / 5)), check max(2, floor(cores / 2)) |
+| Zero-lease guard | No back-off while the host holds no placed leases. A lower cap cannot relieve load that placed work does not cause. |
+
+`heijunka metrics` shows each governor's state. `heijunka diagnose` flags host skew, swap contention, kind mis-sizing, warm-pool starvation and runtime regressions.
+
+## Harnesses
+
+The built-in adapters, custom CLI adapters, pstack, mail, memory and task contracts.
+
+Source: https://heijunka.ai/docs/harnesses
+
+### Built-in adapters
+
+Each adapter detects its CLI on PATH, probes a model with a one-line prompt, runs headless, and records the session id so the next turn resumes it. Every run writes its exact command, stdout and stderr to its run directory.
+
+| Harness | Id | Headless run | Resume | Session id |
+| --- | --- | --- | --- | --- |
+| Claude Code | `claude` | `claude -p --output-format json` | `--resume` | Assigned up front with `--session-id` |
+| Codex | `codex` | `codex exec --json` | `codex exec resume` | The `thread.started` event |
+| Antigravity | `agy` | `agy -p --output-format json --mode auto\|plan` | `--resume` | `conversation_id` in the JSON result |
+| OpenCode | `opencode` | `opencode run --format json` | `--session` | `sessionID` in the NDJSON stream |
+| Pi | `pi` | `pi -p --mode json` | `--session` | `sessionId` in the NDJSON stream |
+
+#### Sandbox mapping
+
+A role names one of three sandboxes. Each adapter maps it to its own flags.
+
+| Role sandbox | Codex | Antigravity |
+| --- | --- | --- |
+| `read-only` | `-s read-only` | `--mode plan --sandbox` |
+| `write` | `-s workspace-write` | `--mode auto` |
+| `yolo` | `--dangerously-bypass-approvals-and-sandbox` | `--dangerously-skip-permissions` |
+
+- Claude Code gets the system prompt through `--append-system-prompt-file` and heijunka's MCP server through `--mcp-config`.
+- Codex gets heijunka's MCP server through `-c` overrides, so nothing in `~/.codex` changes. Its sandbox blocks writes to heijunka's state, so agents there send mail through MCP tools, which Codex runs outside the sandbox.
+- Pi gets the system prompt through `--append-system-prompt` and the effort as a model suffix (`model:high`).
+- Claude Code and Codex can also run pinned, as long-lived sessions. Codex sessions take injected turns.
+
+### Custom CLI adapters
+
+Any command-line agent can join the floor. Declare it under `adapters` in `policy.yaml`. Its key becomes a harness id that roles, profiles and `heijunka chat --harness` accept.
+
+```yaml
+# ~/.config/heijunka/policy.yaml
+adapters:
+  my-agent:
+    command: my-agent-cli         # on PATH, or an absolute path
+    args: ["run"]
+    chat_args: ["chat"]           # optional: for heijunka chat
+    prompt_mode: stdin            # stdin | arg
+    system_prompt_flag: "--system-file"
+    system_prompt_mode: file      # file | text
+    model_flag: "--model"
+    effort_flag: "--effort"
+    resume_flag: "--session"
+    output_format: jsonl          # text | json | jsonl
+    result_field: result          # dotted paths work: data.text
+    session_id_field: session_id
+    version_args: ["--version"]
+    env:
+      MY_AGENT_TELEMETRY: "0"
+```
+
+`CustomAdapterSchema` fields:
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `command` | required | The executable. |
+| `args` | `[]` | Arguments before the model, effort, resume and prompt flags. |
+| `chat_args` | none | Arguments for an interactive `heijunka chat` session. |
+| `prompt_mode` | `stdin` | Send the prompt on stdin, or as a trailing argument (`arg`). |
+| `system_prompt_flag` | none | The flag for the system prompt. Without it, heijunka puts the system prompt in front of the prompt. |
+| `system_prompt_mode` | `file` | Pass that flag a file path, or the text itself. |
+| `model_flag`, `effort_flag` | none | Flags for the model id and the reasoning effort. |
+| `resume_flag` | none | The flag that resumes a saved session id. Without it, the adapter cannot resume. |
+| `output_format` | `text` | How to read stdout. With `jsonl`, every line is read and results join. |
+| `result_field`, `session_id_field` | `result`, `session_id` | Where the answer and the session id are in JSON output. |
+| `version_args` | `["--version"]` | How detection checks the CLI. |
+| `env` | `{}` | Extra environment for every run. |
+
+The schema is strict: an unknown key fails config validation. `heijunka doctor --probe` detects the adapter and asks its model for one word.
+
+### pstack and /orchestrate
+
+`/orchestrate` is the one skill you invoke. It loads poteto-mode from pstack (https://github.com/cursor/plugins/tree/main/pstack), Lauren Tan's (@poteto) engineering playbooks in `cursor/plugins`, when pstack is installed. Then it picks a depth:
+
+- A focused task, such as a contained edit, a single bug or a quick investigation, runs in the session under the matching poteto-mode playbook.
+- A multi-role, cross-provider or multi-machine goal runs `heijunka orchestrate --bind` and splits into contracted tasks that heijunka places on hosts with room.
+
+```sh
+heijunka pstack install           # show the steps
+heijunka pstack install --yes     # run them
+heijunka pstack status            # clone, plugin and skills state
+heijunka pstack sync              # rewrite the model sheets from policy
+```
+
+1. Sparse-clone the reviewed pin of `https://github.com/cursor/plugins` (pstack v0.15.51, commit `c6a1d764ee9eb0308ee099e17c04e566c76128b9`) into heijunka's state directory. Set `pstack.repo` and `pstack.ref` in policy to use another.
+2. In Claude Code, add the pinned `cursor-plugins` marketplace and install the official `pstack@cursor-plugins` plugin.
+3. For Codex, Antigravity, OpenCode and Pi, pair the upstream `pstack/skills/` with a short adapter doc that maps pstack's tools to that runtime.
+4. Write a `pstack-models.md` sheet per runtime from your heijunka model policy, and set `pstack.enabled: true`.
+
+heijunka never depends on pstack. Without it, `/orchestrate` keeps the same discipline and says once how to add it.
+
+### Cross-provider mail
+
+Agents on different harnesses talk through one SQLite store. `heijunka mcp` is a stdio MCP server with mail, task, program and placement tools. Hooks at turn boundaries (`SessionStart`, `UserPromptSubmit`, `PostToolUse`, `Stop`) deliver new mail into a running session. A message to an idle instance wakes it in a detached run.
+
+```sh
+heijunka send reviewer "Check the retry change on branch task/retry."
+heijunka inbox
+heijunka reply <message-id> "Done. Tests pass."
+heijunka thread <id>
+```
+
+- Addresses: `<role>`, `<role>@<project>[#n]`, an instance id, `user`, or `auto` to let the router pick.
+- Loops are bounded: 12 hops per thread and a spawn depth of 3. An overflow escalates to you instead of spinning.
+- Agent mail follows ASD-STE100 Simplified Technical English, and heijunka lints it (`messaging.ste`: warn, block or off).
+- Plugins for hand-started sessions: `plugins/claude-heijunka` and `plugins/codex-heijunka`. heijunka shows a diff and asks before it installs anything in `~/.claude` or `~/.codex`.
+
+### Three memory layers
+
+| Layer | Location | Who writes |
+| --- | --- | --- |
+| role | `~/.config/heijunka/memory/roles/<role>/` | Proposals; only you approve |
+| project | `<repo>/.agents/heijunka/memory/` | Proposals; the orchestrator or you approve |
+| role in a project | `~/.config/heijunka/memory/projects/<key>/roles/<role>/` | The agent, directly |
+
+Each layer is Markdown files with a `MEMORY.md` index. The project layer lives in the repository, so it travels with the code. Entries are written in STE and linted like mail.
+
+### Verified task contracts
+
+A task is a contract. It names an owner role, a brief, a completion condition that anyone can check, and the evidence that proves it.
+
+```sh
+heijunka send backend --task \
+  --done-when "bun test passes on a clean tree" \
+  --evidence test-output,diff \
+  --worktree \
+  "Add retry with backoff to the webhook sender"
+
+heijunka task ls
+heijunka verify <task> --verdict pass "Tests pass; diff matches the brief."
+```
+
+- Evidence kinds: `test-output`, `screenshot`, `diff`, `command-log`, `url`.
+- A write task runs in its own git worktree. heijunka never switches the branch of a shared checkout.
+- A write task closes only after an independent verifier passes it: a fresh reviewer, never the owner, on the other harness when it can. A new commit after a pass needs a new verdict.
+- States, in order: `open`, `in_progress`, `awaiting_verification`, `closed`. A fail goes back to work. Three fails escalate.
+- With hosts in the policy, `--host auto` (the default for tasks) places the task on the host with the most headroom. Pass `--needs` for capabilities such as `xcode`, `docker` or `android`.
+
+## CLI reference
+
+Every command, the config layers, the dashboard and the background services.
+
+Source: https://heijunka.ai/docs/cli
+
+Every command is a short process that exits. Run `heijunka help` for the full list, including the optional scout, secrets and iMessage bridge.
+
+### Placement and telemetry
+
+```text
+heijunka run [--kind heavy|sim|agent|check|dev] [--workload <name>] [--host auto|<name> | --lease <ref>]
+             [--gate] [--landing] [--wait[=1h]] [--commit <rev> | --snapshot] [--warm-pool[=N]] [--needs a,b] -- <cmd>
+```
+
+Run one command on the host with room, then release the lease. Exits with the command's code, 75 when no host has room, or 69 when the command never started. The Placement page explains every flag: https://heijunka.ai/docs/placement.md
+
+```text
+heijunka hosts [--caps | --json | --names]
+```
+
+Each host's load, free memory, pressure, swap, leases, simulators, queues and capabilities, what it admits now, and the last hour of refusals. `--names` skips the probe.
+
+```text
+heijunka lease acquire [--kind <kind>] [--workload <name>] [--host auto|<name>] [--needs a,b] [--ttl 2h] [--label "..."] [--wait]
+heijunka lease release <ref> | ls
+```
+
+Hold a slot for work that your own agents run, such as a unit of subagent work. It prints the host and the lease ref (`id@host`). Run under it with `heijunka run --lease <ref>`.
+
+```text
+heijunka metrics [--self] [--hours 24] [--json]
+```
+
+Host telemetry samples, run metrics, the warm-pool hit rate and AIMD governor state.
+
+```text
+heijunka diagnose [--hours 24] [--json]
+```
+
+Flags fleet skew, swap contention, kind mis-sizing, warm-pool starvation and runtime regressions.
+
+```text
+heijunka ui [--port 4820] [--host 127.0.0.1] [--open] [--install | --uninstall]
+```
+
+The live dashboard. See the `heijunka ui` section below.
+
+### Orchestration, mail and contracts
+
+| Command | Does |
+| --- | --- |
+| `heijunka chat [--harness <id>]` | Talk to the orchestrator in an interactive session on any harness, built-in or custom. |
+| `heijunka orchestrate [--bind]` | Print the orchestrator context. `--bind` makes this session the orchestrator. `/orchestrate` runs it for you. |
+| `heijunka send <to\|auto> "<text>" [--urgent] [--thread <id>]` | Send mail. |
+| `heijunka send <to\|auto> --task --done-when "..." --evidence test-output,diff [--worktree \| --in-place] [--host auto\|<name>] "<brief>"` | Hand off a task with a contract. Write tasks get an independent verifier. `--host` places the task on the host with room first. |
+| `heijunka inbox \| reply <id> "<text>" \| thread <id> \| status` | Read mail, answer in the same thread, show a thread, and list instances, sessions, tasks and unread threads. |
+| `heijunka task ls \| show \| start \| complete \| fail` | Tasks and their contracts. |
+| `heijunka verify <task> --verdict pass\|fail "<reasons>"` | Give the independent verdict on a task you verify. A write task closes only on a pass. |
+| `heijunka program create \| ls \| show \| set \| workstream \| add \| rm \| land \| decide \| answer` | Programs: tasks grouped in workstreams, with landing events and the decisions that wait on you. |
+| `heijunka report --program <name> [--html <file> \| --json \| --linear-md] [--remote <ssh-host>]...` | One progress page per program, or a Linear state block. `--remote` merges another host's state. |
+| `heijunka ask \| answer <id> "<text>"` | Open questions from agents to you, and your answers. The asking agent resumes. |
+| `heijunka role ls \| show \| set \| new \| rm \| approve \| install` | Manage roles. A new role needs your approval. |
+| `heijunka memory ls \| read \| write \| forget \| promote \| proposals \| approve \| reject` | Manage the three memory layers and their proposals. |
+| `heijunka route "<brief>" [--role r] [--json]` | Explain what the router would pick. It sends nothing. |
+
+### Lifecycle and integrations
+
+| Command | Does |
+| --- | --- |
+| `heijunka init [--yes] [--roles a,b] [--install]` | Set up config, starter roles, plugins, skills and this repository. Safe to run again. |
+| `heijunka doctor [--probe] [--fleet] [--json]` | Check paths, harnesses, models, hook latency and config. `--fleet` checks every host. |
+| `heijunka config show [--role <name>] [--project <dir>] [--json]` | Show the merged config and the layer that set each value. |
+| `heijunka pstack status \| sync [--dry-run] [--force] \| install [--yes]` | The optional pstack layer. See pstack and /orchestrate: https://heijunka.ai/docs/harnesses.md |
+| `heijunka watch [--once] [--install \| --uninstall]` | Retry stranded mail, clear stale locks, drain the queue, and step the AIMD governor. `--install` keeps it running. |
+| `heijunka pin \| unpin \| attach <instance>` | Long-lived agents: a Claude Code background session, or Codex in tmux. |
+| `heijunka schedule add <to> "<cron>" --brief "..." \| ls \| rm <id>` | Scheduled jobs that send mail on a five-field cron (macOS launchd). |
+| `heijunka worktree ls \| prune` | Task worktrees. `prune` removes closed, clean ones. |
+| `heijunka mcp` | The stdio MCP server: mail, task, program and placement tools. |
+| `heijunka hook <event> --harness claude\|codex` | The hook entry point for `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`. |
+| `heijunka hook guard [--command "<cmd>"] [--dir <dir>] [--mode advise\|block] [--json]` | A PreToolUse command guard driven by the `heijunka.yml` workloads, gates and capabilities. |
+| `heijunka audit --thread <id>` | Rebuild a thread's timeline from the append-only audit log. |
+| `heijunka version` | Print the version. |
+
+### Config layers
+
+heijunka merges config from seven layers. A later layer wins.
+
+1. Built-in defaults
+2. `~/.config/heijunka/fleet.yaml`
+3. `~/.config/heijunka/policy.yaml`
+4. `~/.config/heijunka/local.yaml`
+5. `~/.config/heijunka/roles/<role>.yaml` (roles only)
+6. The project file: `heijunka.yml`, `heijunka.yaml`, `.heijunka.yml`, `.heijunka.yaml`, then the same two names under `.agents/heijunka/`
+7. CLI flags and task fields
+
+Objects merge deeply. Named lists merge item by item on their key: `hosts` and `workloads` by `name`, `queues` by `name`, `capabilities.rules` by `when`. Other lists and scalars replace. `fleet`, `policy` and `local` also read as `.yml`. Every value remembers the layer that set it, and `heijunka config show` prints both.
+
+```yaml
+# ~/.config/heijunka/local.yaml
+# Only this machine: a bigger reserve on the shared workstation entry
+hosts:
+  - name: workstation
+    limits: { mem_reserve_gib: 16 }
+```
+
+### heijunka ui
+
+A local dashboard on `http://127.0.0.1:4820`. The server polls the fleet in one shared loop and streams snapshots over server-sent events, so every open tab shares one SSH mux.
+
+| Key | View | Shows |
+| --- | --- | --- |
+| 1 | Graph | Hosts, repos, agents, tasks, leases, landing trains and mail as a live force graph |
+| 2 | 3D Space | The same fleet in 3D: drag to orbit, scroll to zoom, click to inspect |
+| 3 | Flow and Metrics | A Gantt of runs per host with warm-pool hits, plus telemetry samples and run metrics |
+| 4 | Diagnose and Tune | The diagnose report, a refusal heatmap by caller and cause, AIMD governors and tune events |
+| 5 | Work and Projects | Task briefs, branches and worktrees, registered agent sessions and live local CLI processes, by project |
+
+Press `/` to filter hosts, agents, leases and tasks, and `P` to pause the stream. `--open` opens a browser.
+
+### Background services
+
+heijunka has no daemon you must run. A few commands can install a background job. Every label starts with `ai.heijunka.`, and heijunka refuses to manage any job outside that prefix.
+
+| Label | Installed by | Runs on |
+| --- | --- | --- |
+| `ai.heijunka.watch` | `heijunka watch --install` | launchd (KeepAlive) or systemd --user |
+| `ai.heijunka.ui` | `heijunka ui --install` | launchd or systemd --user |
+| `ai.heijunka.schedule.<id>` | `heijunka schedule add` | launchd |
+| `ai.heijunka.scout` | `heijunka scout schedule` | launchd |
+| `ai.heijunka.bridge.*` | `heijunka bridge imessage install` | launchd |
+
+On macOS the agents live in `~/Library/LaunchAgents`. On Linux the units live in `~/.config/systemd/user` as `heijunka-<name>.service`, for example `heijunka-watch.service`. `heijunka watch --install` on Linux also enables user linger, so the watcher keeps running after you log out of SSH.
+
+### Environment
+
+| Variable | Meaning |
+| --- | --- |
+| `HEIJUNKA_HOME` | One root for config and state, for tests and sandboxes |
+| `HEIJUNKA_CONFIG_HOME` | Config root (default `~/.config/heijunka`) |
+| `HEIJUNKA_STATE_HOME` | State root (default `~/.local/state/heijunka`) |
+| `HEIJUNKA_HOST` | Force which fleet host this machine is |
+| `HEIJUNKA_LEASE` | Set inside a run: a nested `heijunka run` of the same kind reuses it |
+| `HEIJUNKA_SECRET_<NAME>` | A secret's value. It overrides the keychain item. |
+
+Exit codes: `0` success, `75` no host has room now, `69` the command never started. A run passes through its command's own code.
+
+## When to use heijunka
+
+Where heijunka fits beside agent frameworks, shell scripts, single-provider subagents and cloud CI, and when to pick one of those instead.
+
+Source: https://heijunka.ai/docs/compare
+
+heijunka is a CLI for developers who run several coding agents on machines they own. It decides where heavy commands run, carries mail between harnesses, and holds tasks to contracts. It does not build agents, isolate code, or replace CI.
+
+### Use heijunka when
+
+- You run two or more coding agents at once, and their test suites, builds or simulators compete for one machine's memory.
+- You have a second machine, such as a Linux server or a Mac mini, that you reach over SSH.
+- Agents on different providers hand work to each other: Claude Code to Codex, or Codex to Pi.
+- Some work needs a capability that only one host has: Docker on Linux, or Xcode and iOS simulators on macOS.
+- You want each write task to close only after an independent verifier passes it.
+- You want no daemon, no account and no hosted control plane.
+
+### Do not use heijunka when
+
+- You run one agent at a time, and the machine never runs short of memory.
+- You build an agent product in code, with its own tools and state. An agent framework fits that job.
+- You need to run untrusted code. heijunka adds no sandbox, so use a container, a VM or a hosted sandbox.
+- You need Windows hosts. The host probes support macOS and Linux only.
+- You need a shared, multi-user control plane or a hosted dashboard. heijunka is local and SSH today.
+- You want to replace the required CI checks on pull requests. Keep cloud CI for the merge decision.
+
+### Comparison matrix
+
+Each column is a kind of tool, not one product. The cells describe the usual setup.
+
+| Question | heijunka | Agent frameworks | DIY scripts | Single-provider subagents | Cloud CI and sandboxes |
+| --- | --- | --- | --- | --- | --- |
+| What you write | YAML config and shell commands | A program, mostly in Python | Shell scripts that you maintain | Prompts and agent files in one harness | Workflow files per repository |
+| Agents it runs | Claude Code, Codex, Antigravity, OpenCode, Pi, and any CLI agent through a YAML adapter | Agents that your code builds on model APIs | Any CLI | That harness's own agents and models | Any command in a job |
+| Messages across providers | One SQLite inbox, MCP tools and hooks | Inside one program | Build it yourself | Inside one harness | None |
+| Where work runs | Your Macs and Linux hosts, over SSH | The process that runs the program | Wherever your scripts reach | The machine that runs the session | The provider's runners |
+| Check before work starts | Load, memory, kernel memory pressure, swap paging and simulators on every host | Not in scope | Only what you script | No host check | The job waits for a free runner |
+| When the caller dies | A stdin pipe stops every process group, also after SIGKILL | Not in scope | A trap runs, but SIGKILL skips it | Tied to the session | The provider ends the job |
+| Isolation | None beyond your SSH user and the harness sandbox flags | Your process | None | The harness sandbox | A fresh VM or container per job |
+| Cost | Free, MIT license, on machines you own | Open-source libraries plus model API use | Your time | The harness plan or API use | Per minute, or self-hosted runners |
+
+### Agent graph frameworks
+
+Examples: LangGraph, CrewAI, AutoGen.
+
+#### When it fits
+
+Pick a framework when you build an agent product: a support bot, a research pipeline, or an app feature that calls a model. The graph, the tools and the state live in your code, and the framework calls the model APIs.
+
+#### How heijunka differs
+
+- heijunka is not a library. It runs the coding-agent CLIs that you already use, as subprocesses, and decides on which machine their heavy commands run.
+- Its roles, mail and task contracts are YAML, Markdown and SQLite. You write no orchestration code.
+
+The tests and builds of a framework project can run under `heijunka run` like any other command.
+
+### tmux, git worktree and SSH scripts
+
+Examples: a tmux pane per agent, a worktree per branch, ssh in a loop.
+
+#### When it fits
+
+Scripts are enough when one person runs a few agents on one machine and knows its limits. A tmux pane per agent and a git worktree per branch cost nothing and hide nothing.
+
+#### How heijunka differs
+
+- A script does not see that two agents started a full test suite at the same moment. heijunka admits each run against live load, memory, pressure and swap, and each host runs one full gate at a time.
+- A remote test runner can outlive a killed caller. The heijunka holder stops every process group of the run when its stdin pipe ends.
+- A fresh worktree reinstalls dependencies on every run. heijunka's warm pool slots skip the install when the dependency hash matches.
+
+heijunka keeps the parts that work: git worktrees, your SSH aliases and your shell.
+
+### Single-provider subagents
+
+Examples: Claude Code subagents and agent teams, Codex subagents.
+
+#### When it fits
+
+Pick native subagents for work that stays inside one harness on one machine: a parallel code search, a focused review, or a small refactor. They start fast and share the session's context and permissions.
+
+#### How heijunka differs
+
+- heijunka adds what one harness does not have: mail to an agent on another provider, a verifier on the other harness, and placement on another machine.
+- A native subagent does not check host memory before it starts a build. A heijunka lease does.
+
+`/orchestrate` keeps focused work in the session. When subagent work runs heavy commands, `heijunka lease acquire` holds a slot on the host with room, and `heijunka run --lease <ref>` runs under it.
+
+### Cloud CI and hosted sandboxes
+
+Examples: GitHub Actions, hosted remote sandboxes.
+
+#### When it fits
+
+Pick cloud CI for the check of record: required status checks on pull requests, release builds, and work that must start from a clean machine. Pick a hosted sandbox for untrusted code, or for an agent that needs a throwaway machine.
+
+#### How heijunka differs
+
+- heijunka runs on machines that you already own, before code reaches CI. It serves the inner loop of an agent: tests, builds and simulator runs.
+- A heijunka run reuses a warm worktree on a known host. A cloud job usually starts on a fresh runner and restores its caches.
+
+Use heijunka for the inner loop and cloud CI for the merge decision.
+
+For the details behind each claim, read Placement (https://heijunka.ai/docs/placement.md), Harnesses (https://heijunka.ai/docs/harnesses.md) and the FAQ (https://heijunka.ai/docs/faq.md).
+
+## FAQ
+
+Direct answers on parallel agents and swap, mail between harnesses, Mac and Linux placement, exit codes, pstack, duplicate checks and security.
+
+Source: https://heijunka.ai/docs/faq
+
+1. How do I stop parallel Claude Code or Codex agents from crashing or swap-thrashing my Mac?
+2. How do I send tasks and messages between Claude Code, Codex, Antigravity, OpenCode, and Pi?
+3. How do I balance agent builds, Docker integration tests, and iOS simulators across Mac and Linux machines?
+4. Why does heijunka return exit code 75 or 69 instead of queuing blindly?
+5. How do I use Lauren Tan's poteto-mode (pstack) with /orchestrate outside Cursor?
+6. Does heijunka require a daemon, cloud account, or control plane?
+7. How does heijunka avoid duplicate local and cloud CI checks, and how do warm worktree pools work?
+8. What are the security boundaries of SSH placement and local hooks?
+
+### How do I stop parallel Claude Code or Codex agents from crashing or swap-thrashing my Mac?
+
+Run each heavy command through `heijunka run`. Before the command starts, heijunka reads load, memory pressure and swap paging on every host, and it starts the command only where room remains after it. When no host has room, the run exits 75 and names the cause, so the agent waits or moves the work instead of piling on.
+
+Parallel agents each start their own test suites, builds and simulators. Together they can ask for more memory than the machine has. macOS then compresses memory and pages it to swap, and every agent slows down or times out.
+
+`heijunka run --kind heavy -- bun test` takes a heavy lease first. A heavy lease reserves 5 cores and 8 GiB until the command ends. The host admits it only if load per core stays at or below 1.0 and available memory stays above the reserve. The reserve is the larger of 2 GiB and 10% of memory.
+
+On macOS, heijunka reads `kern.memorystatus_vm_pressure_level`, the level that the kernel itself acts on. It refuses work while pressure is above normal. Paging faster than 64 pages/s, in either direction, refuses all work. Pages written to swap at 1 page/s or more refuse heavy and sim work.
+
+Leftover swap with no paging does not block work. A host can hold gigabytes of swap from an old overload and still admit work while its swap counters stand still.
+
+Add `--wait=30m` to wait for room instead of exiting 75. To catch an agent that forgets the wrapper, register `heijunka hook guard` as a PreToolUse hook. It advises or blocks a command that matches a workload or a full gate in `heijunka.yaml`, and it prints the `heijunka run` command to use.
+
+```sh
+heijunka hosts --caps                            # what each host admits now
+heijunka run --kind heavy -- bun test            # exits 75 when no host has room
+heijunka run --kind heavy --wait=30m -- bun test # waits up to 30 minutes for room
+```
+
+Read next: [Admission math](https://heijunka.ai/docs/placement#admission), [Swap paging, not swap size](https://heijunka.ai/docs/placement#swap), [60 refusals over swap nobody was using](https://heijunka.ai/blog/60-refusals-over-swap-nobody-was-using)
+
+### How do I send tasks and messages between Claude Code, Codex, Antigravity, OpenCode, and Pi?
+
+Use `heijunka send`. All five harnesses share one SQLite mail store. A message to an idle agent wakes it in a headless run with the mail in its prompt, and its answer goes back to the sender. Hand-started Claude Code and Codex sessions also get the `heijunka mcp` tools, and hooks deliver new mail to them at turn boundaries.
+
+A role names its harness in `~/.config/heijunka/roles/<role>.yaml`. The sender addresses the role and does not need to know which provider runs it.
+
+An address is a role, `<role>@<project>[#n]`, an instance id, `user`, or `auto` to let the router pick. `heijunka reply <id>` answers in the same thread. `heijunka thread <id>` shows the whole thread.
+
+A task is mail with a contract: a brief, a done-when condition that anyone can check, the evidence it needs, and an independent verifier. Add `--worktree` to give a write task its own git worktree.
+
+Claude Code gets heijunka's MCP server through `--mcp-config`. Codex gets it through `-c` overrides, so nothing in `~/.codex` changes. The hooks run at `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`.
+
+Loops stop at 12 hops per thread and a spawn depth of 3. An overflow goes to you instead of spinning. Agent mail is written in ASD-STE100 Simplified Technical English, and heijunka lints it.
+
+```sh
+heijunka send reviewer "Check the retry change on branch task/retry."
+heijunka send backend --task \
+  --done-when "bun test passes on a clean tree" \
+  --evidence test-output,diff \
+  --worktree \
+  "Add retry with backoff to the webhook sender"
+heijunka inbox
+```
+
+Read next: [Cross-provider mail](https://heijunka.ai/docs/harnesses#mail), [Verified task contracts](https://heijunka.ai/docs/harnesses#contracts)
+
+### How do I balance agent builds, Docker integration tests, and iOS simulators across Mac and Linux machines?
+
+List the machines in `fleet.yaml`, define capability checks such as `docker info` and `xcodebuild -version` in `heijunka.yaml`, and run each command through `heijunka run`. Each run goes to a host where its checks pass now and the most headroom remains.
+
+`fleet.yaml` names each host by its SSH alias. Every machine can share the same file. Each machine finds its own entry by `hostnames` or `match` and treats that entry as local.
+
+A capability check passes when its command exits 0 on that host at that moment. A workload in `heijunka.yaml` gives a command pattern a kind, a cost and the checks it needs. The built-in capabilities are the platform, the architecture and the host role: `darwin`, `macos`, `linux`, `arm64`, `x64`, `amd64`, and the role names.
+
+A `sim` lease reserves 4 cores and 8 GiB. By default a host admits at most max(1, floor(memory GiB / 16)) booted simulators, so a 64 GiB Mac runs 4 at a time.
+
+Placement scores every host that admits the work. The score is the headroom, plus a 0.15 bias toward `worker` and `build` hosts for heavy, check and gate work, plus 0.01 × priority. The highest score wins, so background work goes to worker hosts before the interactive laptop.
+
+`--snapshot` sends your uncommitted edits to the chosen host as a temporary commit. Your index and working tree do not change. `--commit <rev>` runs an existing commit.
+
+```yaml
+# heijunka.yaml
+capabilities:
+  checks:
+    xcode: xcodebuild -version    # passes when it exits 0 on that host, now
+    docker: docker info
+
+workloads:
+  e2e:
+    kind: heavy
+    needs: [docker]
+    match: ["test:e2e"]
+  ios:
+    kind: sim
+    needs: [xcode]
+```
+
+```sh
+heijunka run -- bun run test:e2e                  # heavy, only on a host with docker
+heijunka run --workload ios -- xcodebuild test -scheme App
+heijunka run --kind check --snapshot -- bun test src/api
+```
+
+Read next: [fleet.yaml](https://heijunka.ai/docs#fleet), [heijunka.yaml](https://heijunka.ai/docs#project), [Load 75 on one machine, 9 on the other](https://heijunka.ai/blog/load-75-on-one-machine-9-on-the-other)
+
+### Why does heijunka return exit code 75 or 69 instead of queuing blindly?
+
+Exit 75 (EX_TEMPFAIL) means no host can admit the work now, and stderr names every host and cause. Exit 69 (EX_UNAVAILABLE) means heijunka could not start the command, and no part of it ran. The calling agent learns at once why the work did not start, so it can wait, free a host or route the work elsewhere.
+
+A queue that the agent cannot see hides two facts: why the work waits, and whether it will start at all. An agent that cannot see the queue may retry and start the same work a second time.
+
+The exit 75 message names the bottleneck on each host: load per core, memory after the work, memory pressure, swap paging, simulators, caps, gates and landings. It also lists the leases that hold the host. The orchestrator gets a `placement:<kind>` notice, once per host and cause per 10 minutes.
+
+Exit 69 means one of these: the host did not answer, the commit did not reach it, the work tree could not be made, or the heijunka there is too old. The command is not at fault, so try again later.
+
+Any other exit code is the command's own. Do not pipe `heijunka run` into `tail`, because the pipe hides that code.
+
+To queue on purpose, add `--wait` or `--wait=30m`. The run prints which host holds it back, waits up to that time, and starts on the first host with room. `runs.default_wait` in `policy.yaml` sets a default wait.
+
+```text
+# stderr · exit 75
+heijunka: no host can admit heavy work "bun test".
+linux-worker: 1.0 GB memory available with this work (reserve 3.2 GB); swap grows: 4.0 pages/s to swap (limit 1 for heavy and sim work), with swap 2.2 GB in use; 1 heavy lease: test:e2e (backend@app)
+laptop: 3.0 GB memory available with this work (reserve 3.6 GB); 1 agent lease: orchestrator (orchestrator@app)
+Heijunka told orchestrator@app. Try again later, or add --wait.
+```
+
+Read next: [Exit 75 and exit 69](https://heijunka.ai/docs/placement#exit-codes)
+
+### How do I use Lauren Tan's poteto-mode (pstack) with /orchestrate outside Cursor?
+
+Run `heijunka pstack install --yes`, then type `/orchestrate` in any session. heijunka clones the reviewed pin of `cursor/plugins` (pstack v0.15.51), installs the official `pstack@cursor-plugins` plugin in Claude Code, and pairs the upstream skills with a runtime adapter doc for Codex, Antigravity, OpenCode and Pi.
+
+pstack is Lauren Tan's (@poteto) set of engineering playbooks, and poteto-mode is its main skill. Its upstream is the `cursor/plugins` repository.
+
+`heijunka pstack install` prints the steps, and `--yes` runs them. heijunka sparse-clones commit `c6a1d764` into its state directory. In Claude Code, it adds the pinned `cursor-plugins` marketplace and installs `pstack@cursor-plugins`. For the other runtimes, it pairs `pstack/skills/` with a short doc that maps pstack's tools to that runtime.
+
+heijunka writes one `pstack-models.md` sheet per runtime from your heijunka model policy. `heijunka pstack sync` rewrites the sheets. `heijunka pstack status` shows the clone, the plugin and the skills.
+
+`/orchestrate` loads poteto-mode when pstack is installed. A focused task runs in the session under the matching playbook. A multi-role, cross-provider or multi-machine goal runs `heijunka orchestrate --bind` and splits into contracted tasks.
+
+heijunka never depends on pstack. Without it, `/orchestrate` keeps the same discipline and says once how to add pstack. Set `pstack.repo` and `pstack.ref` in `policy.yaml` to use another fork or commit.
+
+```sh
+heijunka pstack install           # show the steps
+heijunka pstack install --yes     # run them
+heijunka pstack status            # clone, plugin and skills state
+heijunka pstack sync              # rewrite the model sheets from policy
+```
+
+Read next: [pstack and /orchestrate](https://heijunka.ai/docs/harnesses#pstack), [pstack upstream](https://github.com/cursor/plugins/tree/main/pstack)
+
+### Does heijunka require a daemon, cloud account, or control plane?
+
+No. Each heijunka command is a short process. It reads YAML config, probes hosts over SSH, writes state to SQLite under `~/.local/state/heijunka`, and exits. heijunka needs no account and no hosted service.
+
+Each machine keeps its own SQLite store and an append-only JSONL audit log. Config is YAML under `~/.config/heijunka`.
+
+A remote host needs SSH access and its own heijunka install. heijunka runs that copy over SSH to probe the host and to hold the lease.
+
+Background jobs are optional. `heijunka watch --install` retries stranded mail, clears stale locks and steps the AIMD governor. `heijunka ui --install` keeps the dashboard running. Both use launchd on macOS and systemd --user on Linux, under labels that start with `ai.heijunka.`.
+
+Each harness CLI calls its own provider with its own login. The optional Jev router classifier and the optional scout call outside APIs only after you turn them on.
+
+Read next: [Mental model](https://heijunka.ai/docs#mental-model), [Background services](https://heijunka.ai/docs/cli#services)
+
+### How does heijunka avoid duplicate local and cloud CI checks, and how do warm worktree pools work?
+
+heijunka does not read or skip cloud CI. It stops duplicate local runs: each host runs one full gate at a time, a nested `heijunka run` reuses the outer lease, and the PreToolUse guard catches a gate command that an agent starts outside `heijunka run`. Warm pool slots keep installed dependencies, so a run skips the install when the dependency hash matches.
+
+Keep cloud CI as the check of record on pull requests. `heijunka ui` can show recent GitHub CI runs through the `gh` CLI, next to the local runs.
+
+A full gate is a project's whole check run, named in `gates.commands`. Once it starts, it fans out far past one heavy run's cost, so each host runs one gate at a time. A second gate waits with `--wait`, or exits 75.
+
+A landing (`--landing --host <name>`) runs a merge train's gates, and it goes first. Plain heavy work waits while a landing runs or waits on that host. Checks keep running next to it when headroom allows.
+
+Inside a run, heijunka sets `HEIJUNKA_LEASE`. A nested `heijunka run` of the same kind reuses that lease instead of taking a second slot.
+
+`--snapshot` and `--commit` runs use a warm worktree pool slot on the chosen host: 2 per repository by default (`runs.warm_pool`). heijunka checks out the commit detached in the slot, cleans the tree, and keeps `node_modules` and `.turbo`.
+
+The dependency hash covers the lockfile, the root `package.json`, `bunfig.toml`, `.npmrc` and every file under `patches/`. When the hash matches, heijunka skips the install. When it changes, heijunka runs the frozen install for that lockfile, such as `bun install --frozen-lockfile` or `npm ci`.
+
+When every slot is busy, the run uses a clean temporary tree. `heijunka metrics` shows the warm-pool hit rate, and `heijunka diagnose` flags warm-pool starvation.
+
+```sh
+heijunka run --kind heavy --gate --wait=30m -- bun run check   # a second gate waits for the first
+heijunka run --kind check --commit HEAD -- bun test src/api
+heijunka run --kind heavy --snapshot --warm-pool=4 -- bun test
+```
+
+Read next: [Full gates and landings](https://heijunka.ai/docs/placement#gates), [Snapshots, commits and warm pools](https://heijunka.ai/docs/placement#snapshots), [Our CI ran every check twice](https://heijunka.ai/blog/our-ci-ran-every-check-twice), [Our merge train usually carried one commit](https://heijunka.ai/blog/our-merge-train-usually-carried-one-commit)
+
+### What are the security boundaries of SSH placement and local hooks?
+
+heijunka adds no sandbox. A placed command runs on the remote host as your SSH user, with that user's permissions, through your own `ssh` and `~/.ssh/config`. Hooks run on your machine, read the local SQLite store, and exit 0 on any error. Run only code that you trust through heijunka.
+
+heijunka calls the system `ssh` with `BatchMode=yes` and `ConnectTimeout=10`. It never asks for a password and stores no SSH keys. heijunka reaches a host only if your SSH config and keys already reach it.
+
+heijunka single-quotes each argument before it crosses SSH. On the remote host, heijunka's own copy makes the work tree and runs the command under a holder process.
+
+`--commit` and `--snapshot` push one commit into the host's clone of the repository, at `refs/heijunka/runs/<run-id>`. The holder removes the tree and the ref when the run ends. `heijunka watch` removes any that a killed run leaves behind.
+
+Role sandboxes (`read-only`, `write`, `yolo`) map to each harness's own flags, such as Codex `-s workspace-write`. For untrusted code, use a container, a VM or a hosted sandbox.
+
+The mail hooks run at `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`. They read JSON on stdin, look up the session in the local store, and print new mail as context. A hook error never fails the session. Only `heijunka hook guard` in `block` mode can stop a tool call, and only after you register it.
+
+heijunka shows a diff and asks before it installs anything in `~/.claude` or `~/.codex`. `heijunka ui` binds to 127.0.0.1 by default. heijunka manages only background jobs whose label starts with `ai.heijunka.`. Secrets live in the OS keychain, and `HEIJUNKA_SECRET_<NAME>` overrides one.
+
+Read next: [Sandbox mapping](https://heijunka.ai/docs/harnesses#adapters), [Teardown through stdin](https://heijunka.ai/docs/placement#teardown), [Background services](https://heijunka.ai/docs/cli#services)

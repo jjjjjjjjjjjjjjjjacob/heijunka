@@ -2,6 +2,10 @@ import Link from "next/link";
 import { CodeBlock } from "@/components/code-block";
 import { FloorSim } from "@/components/floor-sim";
 import { InstallBar } from "@/components/install-bar";
+import { SKIP_WHEN, USE_WHEN } from "@/app/docs/compare/fit";
+import { plain, QUESTIONS } from "@/app/docs/faq/questions";
+import { Ticks } from "@/app/docs/faq/ticks";
+import { faqPage, graph, JsonLd, softwareApplication, webSite } from "@/lib/jsonld";
 import { SITE } from "@/lib/site";
 
 const HARNESSES = [
@@ -19,6 +23,47 @@ const VIEWS = [
   { key: "4", name: "Diagnose & Tune", body: "A refusal heatmap, host skew, kind mis-sizing and AIMD governor caps." },
   { key: "5", name: "Work & Projects", body: "Task briefs in plain words, git branches, live sessions and local CLI processes, by project." },
 ] as const;
+
+const PROBLEMS = [
+  {
+    problem: "Parallel agents push one Mac into swap.",
+    fix: "Each run asks for room first. Paging above 64 pages/s refuses all work, and a refused run exits 75 instead of piling on.",
+    href: "/docs/faq#swap-thrash",
+  },
+  {
+    problem: "Claude Code and Codex cannot hand work to each other.",
+    fix: "One SQLite inbox, an MCP server and turn-boundary hooks carry mail and contracted tasks across five harnesses.",
+    href: "/docs/faq#cross-provider-mail",
+  },
+  {
+    problem: "Docker tests need Linux. Simulators need a Mac.",
+    fix: "Capability checks such as `docker info` and `xcodebuild -version` send each run to a host where the check passes now.",
+    href: "/docs/faq#mac-linux-placement",
+  },
+  {
+    problem: "Two agents start the same full gate at once.",
+    fix: "Each host runs one full gate at a time. A second gate waits, and a merge-train landing goes first.",
+    href: "/docs/faq#duplicate-checks",
+  },
+  {
+    problem: "A killed agent leaves test runners on a remote host.",
+    fix: "The holder reads a stdin pipe. When the caller dies, even by SIGKILL, every process group of the run stops.",
+    href: "/docs/placement#teardown",
+  },
+  {
+    problem: "Every fresh worktree reinstalls dependencies.",
+    fix: "Warm pool slots keep `node_modules`. When the dependency hash matches, heijunka skips the install.",
+    href: "/docs/faq#duplicate-checks",
+  },
+] as const;
+
+const HOME_QUESTIONS = QUESTIONS.filter((q) => q.home);
+
+const JSON_LD = graph(softwareApplication(), webSite(), faqPage(HOME_QUESTIONS.map((q) => ({ q: q.q, a: plain(q.short) })), "/"));
+
+function Code({ children }: { children: React.ReactNode }) {
+  return <code className="text-[0.86em] text-ink">{children}</code>;
+}
 
 function Section({ id, owner, title, children, aside }: { id: string; owner: string; title: string; children: React.ReactNode; aside: React.ReactNode }) {
   return (
@@ -47,17 +92,35 @@ function Facts({ items }: { items: React.ReactNode[] }) {
   );
 }
 
+const MORE = "plate w-fit border-b border-ink pb-0.5 text-ink hover:border-transparent";
+
 function More({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="plate w-fit border-b border-ink pb-0.5 text-ink hover:border-transparent">
+    <Link href={href} className={MORE}>
       {children}
     </Link>
+  );
+}
+
+function FitList({ title, items, strong }: { title: string; items: string[]; strong?: boolean }) {
+  return (
+    <div className={`min-w-0 border bg-sheet px-5 py-4 ${strong ? "border-ink" : "border-rule"}`}>
+      <h3 className="plate text-mute">{title}</h3>
+      <ul className="mt-3 grid list-[square] gap-2 pl-4 text-[13.5px] leading-relaxed text-graphite marker:text-rule">
+        {items.map((item) => (
+          <li key={item}>
+            <Ticks text={item} code={Code} />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
 export default function Home() {
   return (
     <main>
+      <JsonLd data={JSON_LD} />
       <section className="mx-auto max-w-[1240px] px-5 pb-12 pt-16 md:px-8 md:pb-14 md:pt-24">
         <h1 className="wide text-balance text-[clamp(2.4rem,6.6vw,5.5rem)] font-extrabold leading-[0.93] tracking-[-0.025em]">{SITE.tagline}</h1>
         <div className="mt-10 grid grid-cols-1 items-end gap-8 md:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-14">
@@ -292,6 +355,88 @@ heijunka ui --install     # keep it running: launchd or systemd --user`}
             ]}
           />
           <More href="/docs/cli#ui">Dashboard reference</More>
+        </Section>
+
+        <Section
+          id="problems"
+          owner="docs/faq"
+          title="Problems it solves"
+          aside={
+            <dl className="border border-rule bg-sheet">
+              {PROBLEMS.map((p) => (
+                <div key={p.problem} className="grid gap-1.5 border-b border-rule px-4 py-3.5 last:border-0 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:gap-6">
+                  <dt className="font-medium leading-snug text-ink">{p.problem}</dt>
+                  <dd className="text-[13.5px] leading-relaxed text-graphite">
+                    <Ticks text={p.fix} code={Code} />{" "}
+                    <Link href={p.href} className="whitespace-nowrap text-ink underline decoration-rule underline-offset-2 hover:decoration-ink">
+                      How it works
+                    </Link>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          }
+        >
+          <p>Each fix is a mechanism in the CLI, with a default that you can read in the source. It holds whether or not an agent remembers a rule.</p>
+          <More href="/docs/faq">All answers</More>
+        </Section>
+
+        <Section
+          id="fit"
+          owner="docs/compare"
+          title="When to use it"
+          aside={
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FitList title="Use heijunka when" items={USE_WHEN} strong />
+              <FitList title="Use something else when" items={SKIP_WHEN} />
+            </div>
+          }
+        >
+          <p>
+            heijunka fits a developer who runs several coding agents on machines they own. Agent frameworks, single-provider subagents and cloud CI each fit a
+            different job, and heijunka runs beside them.
+          </p>
+          <More href="/docs/compare">Comparison matrix</More>
+        </Section>
+
+        <Section
+          id="faq"
+          owner="docs/faq · llms.txt"
+          title="Questions"
+          aside={
+            <div className="border border-rule bg-sheet">
+              {HOME_QUESTIONS.map((q, i) => (
+                <details key={q.id} className="group border-b border-rule last:border-0" open={i === 0}>
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4 px-4 py-3.5 font-medium leading-snug hover:bg-paper [&::-webkit-details-marker]:hidden">
+                    <h3>{q.q}</h3>
+                    <span aria-hidden className="font-mono text-[13px] text-mute group-open:hidden">
+                      +
+                    </span>
+                    <span aria-hidden className="hidden font-mono text-[13px] text-mute group-open:inline">
+                      −
+                    </span>
+                  </summary>
+                  <div className="grid gap-3 px-4 pb-4 text-[14px] leading-relaxed text-graphite">
+                    <p>
+                      <Ticks text={q.short} code={Code} />
+                    </p>
+                    <Link href={`/docs/faq#${q.id}`} className={MORE}>
+                      Full answer
+                    </Link>
+                  </div>
+                </details>
+              ))}
+            </div>
+          }
+        >
+          <p>Short answers to the questions that developers and agents ask first. Each one links to the full answer, with config and commands.</p>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            <More href="/docs/faq">FAQ</More>
+            <More href="/blog">Blog</More>
+            <a href="/llms.txt" type="text/plain" className={MORE}>
+              llms.txt
+            </a>
+          </div>
         </Section>
       </div>
 

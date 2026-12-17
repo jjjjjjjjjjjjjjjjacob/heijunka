@@ -1,0 +1,44 @@
+# heijunka
+
+> heijunka is a headless, harness-agnostic CLI for AI coding agents. It orchestrates Claude Code, Codex, Antigravity, OpenCode and Pi, carries mail and contracted tasks between them, and starts heavy work only on a machine that has room for it, with no daemon and no control plane.
+
+Before a unit of work starts, heijunka reads load, memory, kernel memory pressure, swap paging and booted simulators on every host in `fleet.yaml`, over SSH. A run with no room exits 75 and names every host and cause. A run that never started exits 69. Version 0.1.0, MIT license, macOS and Linux. Heijunka is the Toyota Production System term for production leveling.
+
+Install with any one of these:
+
+```sh
+npx heijunka init
+npm i -g heijunka
+bun add -g heijunka
+curl -fsSL https://heijunka.ai/install.sh | sh
+```
+
+Every docs page has a clean Markdown twin: add `.md` to the docs path.
+
+## Docs
+
+- [Quickstart](https://heijunka.ai/docs.md): install, the six nouns (host, lease, run, role, task, mail), `fleet.yaml`, `heijunka.yaml`, and where files live
+- [Placement](https://heijunka.ai/docs/placement.md): the admission formula, default costs and limits, macOS and Linux memory pressure, swap paging, exit 75 and 69, full gates and landings, warm worktree pools, teardown, and the AIMD governor
+- [Harnesses](https://heijunka.ai/docs/harnesses.md): the five built-in adapters, custom CLI adapters in YAML, pstack and `/orchestrate`, cross-provider mail, three memory layers, and task contracts
+- [CLI reference](https://heijunka.ai/docs/cli.md): every command, the seven config layers, `heijunka ui`, background services, and environment variables
+- [When to use heijunka](https://heijunka.ai/docs/compare.md): a comparison with agent graph frameworks, DIY tmux and SSH scripts, single-provider subagents, and cloud CI, with the cases where heijunka is the wrong tool
+- [FAQ](https://heijunka.ai/docs/faq.md): parallel agents and swap, mail between harnesses, Docker and iOS simulators across Mac and Linux, exit codes, pstack, no daemon, duplicate checks and warm pools, and security boundaries
+
+## Blog
+
+- [Our CI ran every check twice](https://heijunka.ai/blog/our-ci-ran-every-check-twice)
+- [Load 75 on one machine, 9 on the other](https://heijunka.ai/blog/load-75-on-one-machine-9-on-the-other)
+- [60 refusals over swap nobody was using](https://heijunka.ai/blog/60-refusals-over-swap-nobody-was-using)
+- [Our merge train usually carried one commit](https://heijunka.ai/blog/our-merge-train-usually-carried-one-commit)
+- [All posts](https://heijunka.ai/blog): the blog index, also as RSS at https://heijunka.ai/feed.xml
+
+## Source
+
+- [GitHub](https://github.com/jjjjjjjjjjjjjjjjacob/heijunka): source code, issues and releases
+- [npm](https://www.npmjs.com/package/heijunka): the `heijunka` package, with prebuilt binaries for macOS and Linux on arm64 and x64
+- [pstack](https://github.com/cursor/plugins/tree/main/pstack): Lauren Tan's (@poteto) engineering playbooks; heijunka pins v0.15.51
+
+## Optional
+
+- [llms-full.txt](https://heijunka.ai/llms-full.txt): every docs page in one Markdown file
+- [install.sh](https://heijunka.ai/install.sh): the `curl | sh` installer

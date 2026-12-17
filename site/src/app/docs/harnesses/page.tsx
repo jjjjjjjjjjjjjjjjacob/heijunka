@@ -1,21 +1,17 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/code-block";
 import { A, C, DocHeader, H2, H3, Note, OL, P, Pager, Table, UL } from "@/components/prose";
-import { pageFor } from "@/lib/docs-nav";
 import { SITE } from "@/lib/site";
+import { DocMeta, docMetadata } from "../doc-meta";
 
 const HREF = "/docs/harnesses";
 
-export const metadata: Metadata = {
-  title: "Harnesses",
-  description: pageFor(HREF).summary,
-  alternates: { canonical: HREF },
-};
+export const metadata = docMetadata(HREF);
 
 export default function Harnesses() {
   return (
     <article>
       <DocHeader href={HREF} />
+      <DocMeta href={HREF} />
 
       <H2 id="adapters">Built-in adapters</H2>
       <P>

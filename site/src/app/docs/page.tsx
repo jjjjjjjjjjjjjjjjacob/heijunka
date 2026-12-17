@@ -1,21 +1,40 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/code-block";
 import { A, C, DocHeader, H2, Note, OL, P, Pager, Table, UL } from "@/components/prose";
-import { pageFor } from "@/lib/docs-nav";
+import { howTo } from "@/lib/jsonld";
 import { SITE } from "@/lib/site";
+import { DocMeta, docMetadata } from "./doc-meta";
 
 const HREF = "/docs";
 
-export const metadata: Metadata = {
-  title: "Quickstart",
-  description: pageFor(HREF).summary,
-  alternates: { canonical: HREF },
-};
+export const metadata = docMetadata(HREF);
+
+const QUICKSTART = howTo(HREF, "Install heijunka and place a first run across two machines", [
+  { name: "Install", anchor: "install", text: "Run npx heijunka init, or install globally with npm i -g heijunka, bun add -g heijunka, or the install script." },
+  {
+    name: "Set up",
+    anchor: "first-run",
+    text: "Run heijunka init. It detects your harnesses, writes ~/.config/heijunka/policy.yaml, installs the starter roles and scaffolds .agents/heijunka/ in the repository.",
+  },
+  { name: "Check", anchor: "first-run", text: "Run heijunka doctor --probe. Add --fleet to check every host." },
+  { name: "List the machines", anchor: "fleet", text: "List each machine in ~/.config/heijunka/fleet.yaml by its SSH alias, with its role and caps." },
+  {
+    name: "Name the workloads",
+    anchor: "project",
+    text: "In heijunka.yaml, name the full gates, the capability checks and the workloads with their kinds, costs and needs.",
+  },
+  {
+    name: "Place work",
+    anchor: "project",
+    text: "Run heijunka run -- <command>. It runs on the host with the most headroom, or exits 75 and names the bottleneck on every host.",
+  },
+  { name: "Orchestrate", anchor: "first-run", text: "Type /orchestrate in a Claude Code, Codex or other session, or run heijunka chat from a shell." },
+]);
 
 export default function Quickstart() {
   return (
     <article>
       <DocHeader href={HREF} />
+      <DocMeta href={HREF} extra={[QUICKSTART]} />
 
       <H2 id="install">Install</H2>
       <P>Run directly with <C>npx heijunka</C>, or install globally to put <C>heijunka</C> on your PATH.</P>

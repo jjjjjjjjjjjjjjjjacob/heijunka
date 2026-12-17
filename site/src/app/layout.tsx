@@ -13,7 +13,23 @@ export const metadata: Metadata = {
   title: { default: `${SITE.name}: ${SITE.tagline}`, template: `%s · ${SITE.name}` },
   description: SITE.description,
   applicationName: SITE.name,
-  keywords: ["heijunka", "AI coding agents", "compute placement", "Claude Code", "Codex", "OpenCode", "Antigravity", "Pi", "pstack", "orchestration"],
+  keywords: [
+    "heijunka",
+    "AI coding agents",
+    "multi-agent orchestration",
+    "cross-provider messaging",
+    "compute placement",
+    "Claude Code",
+    "Codex",
+    "OpenCode",
+    "Antigravity",
+    "Pi",
+    "pstack",
+    "poteto-mode",
+    "MCP",
+    "git worktree",
+    "swap",
+  ],
   openGraph: {
     type: "website",
     url: SITE.url,
@@ -22,7 +38,13 @@ export const metadata: Metadata = {
     description: SITE.description,
   },
   twitter: { card: "summary_large_image", title: `${SITE.name}: ${SITE.tagline}`, description: SITE.description },
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    types: {
+      "application/rss+xml": [{ url: "/feed.xml", title: "heijunka blog" }],
+      "text/markdown": [{ url: "/llms.txt", title: "llms.txt" }],
+    },
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#eceee9" };

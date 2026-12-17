@@ -1,0 +1,72 @@
+# Our CI ran every check twice
+
+Part 1 of 7 in "Where the work waited". Published December 16, 2026.
+Where work waited: check. Cloud CI repeated checks that the pushing machine had already passed.
+Web version, with charts: https://heijunka.ai/blog/our-ci-ran-every-check-twice
+
+---
+
+In September our CI bill was about $227. One pull request caused 92% of it. An agent was pushing to that branch about every eight minutes, and every push paid for checks that had already passed on the machine that pushed. I went looking for faster runners first. I should have looked for the duplicate.
+
+## The fixes that did not move the bill
+
+I found four causes in September and fixed all four by October 2. One version of our package manager spent about 40 minutes per install on a single CPU. Pull request jobs had no shared install, so every job installed from cold. Some downstream jobs ran even after the jobs before them failed. The fourth cause was the agent's push rate.
+
+The next month cost about the same. From October 5 to November 4, CI used 26,173 job-minutes, about $210. The codebase is a private TypeScript monorepo, and one install of it pulls 1,848 packages. Every push to the development branch ran one deploy workflow, and that workflow used about 35 job-minutes.
+
+## Where the minutes went
+
+Static checks took 29 of those 35 job-minutes. These are the type checks, the test shards and the integration suites, each on a hosted 4-vCPU Linux runner.
+
+The pre-push hook ran the same checks. By the time CI started them, every push had already passed them on the machine that pushed. Each copy had its own reason to exist. The hook gave the agent an answer before the push left the machine. The workflow was the gate before deploy. Nothing connected the two, so CI could not know what the hook had already proved.
+
+## A commit status as proof
+
+On November 4 I changed both ends.
+
+After every gate passes, the pre-push hook posts a commit status named `local/static-checks` with the state `success`. It posts only for a pushed commit that is the head of a clean work tree. That way the status describes the exact tree that ran the checks. The hook posts from the background once GitHub has the commit. If the GitHub CLI is missing or signed out, the hook prints a warning and the push goes on.
+
+```sh pre-push, after the gates pass (a sketch of the idea, not the hook itself)
+sha=$(git rev-parse HEAD)
+git diff --quiet HEAD || exit 0   # a dirty tree proves nothing about the commit
+gh api "repos/{owner}/{repo}/statuses/$sha" \
+  -f state=success \
+  -f context=local/static-checks \
+  -f description="$checks_that_ran"
+```
+
+The first job of the CI workflow reads the commit's combined status and waits up to two minutes for it. With the proof, CI skips the static-check jobs and goes on to deploy. Without the proof, or on any error, it runs every check. The deploy still fails closed. The dependency snapshot still runs on every push. A nightly workflow runs every check on the development branch, and it skips the run when the branch has not moved since the last nightly pass.
+
+## The next day the proof said too much
+
+On November 5 I made the hook faster. It started to select only the checks that the pushed commits could affect. That broke the proof. A `success` from a hook that ran some of the checks says nothing about the ones it skipped.
+
+So the proof had to name its checks. The hook now writes the selected checks into the status description. CI runs the same selection over the pushed range, and it skips its own checks only when the posted list contains every check that the range needs. A push of several branches at once runs every check. A check that the hook skipped, for any reason, withholds the proof.
+
+## What changed
+
+<!-- chart: ci-wall -->
+> **Figure 1.** Wall time of every successful run of the deploy workflow on the development branch, October 1 to December 8: 983 runs, one dot each, on a log scale. Gray dots ran before CI read the proof. Green dots ran after it, from November 4. The color marks the period, not the proof on each run, because the run list does not record which runs found a proof. The lines are each period's median.
+
+The median wall time of a successful run fell from 7.9 minutes to 3.8 minutes. That compares 389 runs from October 1 to November 4 with 594 runs from November 4 to December 8. The slow tail moved too: the 90th percentile fell from 12.3 to 5.1 minutes. I stopped the comparison at December 8, because on December 9 we changed the CI jobs themselves.
+
+Runner time is the sum of every job's minutes in one run, and it is what the bill counts. The median fell from 21.2 minutes per push to 4.2. I pulled job details for a sample of runs, not for all of them: 14 runs before the change and 21 after.
+
+<!-- chart: ci-runner -->
+> **Figure 2.** Runner minutes per run for the 35 runs whose job details I pulled: 14 before November 4 and 21 after. One dot per run, on a log scale. The black tick is each group's median.
+
+I don't have a bill for the months after the change, so I won't put a dollar figure on it. The runner minutes are the measurement.
+
+## What this did not do
+
+This change did not add local load. The hook already ran these checks before every push. What changed is where the only copy ran. Before November 4, CI caught what a slow or broken local machine missed. After it, the local machine was the check, and a push waited for whichever machine the agent was on.
+
+That made local capacity matter in a new way. Eight days later, one of those machines was at load 75 and the other was at 9.
+
+## What to steal
+
+- Put your CI job list next to your pre-push hook before you buy faster runners. Count the minutes that appear in both.
+- Make the proof name the checks it covers, and skip only those. Run everything when the proof is missing, incomplete or unreadable.
+- Post the proof only for a clean tree at the pushed commit.
+- Keep one nightly run of every check, so differences between the local machines and CI still show up.
+- When local checks are the gate, run them where there is room. `heijunka run --kind heavy --snapshot -- bun run check` snapshots the uncommitted work and runs it on the machine with the most headroom. The [placement docs](/docs/placement#snapshots) explain snapshots and warm pools.

@@ -15,6 +15,18 @@ export function SiteFooter() {
           <Link href="/docs" className="hover:text-ink">
             Docs
           </Link>
+          <Link href="/docs/faq" className="hover:text-ink">
+            FAQ
+          </Link>
+          <Link href="/blog" className="hover:text-ink">
+            Blog
+          </Link>
+          <a href="/feed.xml" type="application/rss+xml" className="hover:text-ink">
+            RSS
+          </a>
+          <a href="/llms.txt" type="text/plain" className="hover:text-ink">
+            For agents: llms.txt
+          </a>
           <a href={SITE.github} className="hover:text-ink" rel="noreferrer">
             GitHub
           </a>

@@ -59,7 +59,41 @@ export const DOCS: DocPage[] = [
       { id: "environment", title: "Environment" },
     ],
   },
+  {
+    href: "/docs/compare",
+    title: "When to use heijunka",
+    summary: "Where heijunka fits beside agent frameworks, shell scripts, single-provider subagents and cloud CI, and when to pick one of those instead.",
+    sections: [
+      { id: "fit", title: "Use heijunka when" },
+      { id: "skip", title: "Do not use it when" },
+      { id: "matrix", title: "Comparison matrix" },
+      { id: "frameworks", title: "Agent graph frameworks" },
+      { id: "diy", title: "tmux, worktree and SSH scripts" },
+      { id: "subagents", title: "Single-provider subagents" },
+      { id: "cloud", title: "Cloud CI and hosted sandboxes" },
+    ],
+  },
+  {
+    href: "/docs/faq",
+    title: "FAQ",
+    summary: "Direct answers on parallel agents and swap, mail between harnesses, Mac and Linux placement, exit codes, pstack, duplicate checks and security.",
+    // The ids and titles of QUESTIONS in src/app/docs/faq/questions.ts. The sidebar is a client
+    // component, so it gets these strings, not the whole FAQ.
+    sections: [
+      { id: "swap-thrash", title: "Parallel agents and swap" },
+      { id: "cross-provider-mail", title: "Mail between harnesses" },
+      { id: "mac-linux-placement", title: "Docker, simulators, Mac and Linux" },
+      { id: "exit-codes", title: "Exit 75 and 69" },
+      { id: "pstack", title: "pstack and /orchestrate" },
+      { id: "no-daemon", title: "No daemon or account" },
+      { id: "duplicate-checks", title: "Duplicate checks and warm pools" },
+      { id: "security", title: "SSH and hook security" },
+    ],
+  },
 ];
+
+/** The clean Markdown twin of a docs page, served from public/: /docs.md, /docs/<page>.md. */
+export const markdownHref = (href: string) => `${href}.md`;
 
 export function pageFor(href: string): DocPage {
   const page = DOCS.find((d) => d.href === href);
