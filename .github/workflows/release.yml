@@ -58,7 +58,7 @@ jobs:
       - run: bun scripts/build-platforms.ts ${{ matrix.id }}
       - if: ${{ matrix.verify_native }}
         run: ./npm/${{ matrix.id }}/bin/heijunka version
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: platform-${{ matrix.id }}
           path: npm/${{ matrix.id }}
