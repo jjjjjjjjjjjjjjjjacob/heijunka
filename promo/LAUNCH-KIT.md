@@ -1,6 +1,6 @@
 # heijunka launch kit
 
-Copy for the v0.1.0 launch. Each number in it comes from the README, the docs at heijunka.ai/docs, or the blog series "Where the work waited". The facts table at the end lists where each one comes from.
+Copy for the v0.1.0 launch. Each number in it comes from the README, the docs at heijunka.ai/docs, the blog, or the incident write-ups staged in `site/drafts/blog/`. The facts table at the end lists where each one comes from.
 
 ## Media
 
@@ -11,28 +11,26 @@ Copy for the v0.1.0 launch. Each number in it comes from the README, the docs at
 | `promo/out/stills/launch-16x9-17s-f510.png` | A placement frame from the video. Use it if you can't take a floor simulator screenshot. |
 | `promo/out/stills/launch-16x9-33s-f990.png` | The install frame from the video, with `npx heijunka init`. |
 | Floor simulator screenshot | Take it on the heijunka.ai homepage. Frame the three machine cards and the exit 75 line. |
-| Blog part 1, figure 1 | Take it at heijunka.ai/blog/our-ci-ran-every-check-twice. It is the chart of 983 CI runs, one dot each. |
+| Blog figure 1 | Take it at heijunka.ai/blog/our-ci-ran-every-check-twice. It is the chart of 983 CI runs, one dot each. |
 
 Run `bun run render` and `bun run stills` in `promo/` to make the files again. The `out/` folder is not in git.
 
 ## Before you post
 
-- Open each blog link. The four posts are written, but the series was not live when this kit was written.
-- Find Lauren Tan's X handle before you tag her. Her GitHub name is poteto. Don't guess the X handle from it.
+- Open each blog link. One post is live: heijunka.ai/blog/our-ci-ran-every-check-twice. The other write-ups are drafts, so don't link them.
+- Lauren Tan's verified X handle is `@poteto` (from `github.com/poteto`).
 - Read each subreddit's rules on self-promotion. Some allow a post only on a set day.
 - Post the X thread first. Link it from the Show HN comment only if HN allows links to social posts that day.
 
 ## X thread
 
-Six posts. Each one fits in 280 characters, with a link counted as 23.
+Six posts. Each one fits in 280 characters, with a link counted as 23. Tweet 1 omits external URLs so X does not throttle root reach.
 
 **1/6.** Attach `heijunka-launch-16x9.mp4`.
 
 > On November 12 one desktop ran at load 75 on 24 cores. The laptop next to it sat at load 9. My agents had put every test gate on the same machine.
 >
 > heijunka is the CLI I built after that day. v0.1.0 is out today, MIT licensed.
->
-> https://heijunka.ai
 
 **2/6.** Attach the floor simulator screenshot.
 
@@ -40,9 +38,9 @@ Six posts. Each one fits in 280 characters, with a link counted as 23.
 >
 > (max(load1 + starting, reserved) + cost) / cores
 >
-> When no machine has room, the command exits 75 and names each cause.
+> When no machine has room, it exits 75. https://heijunka.ai
 
-**3/6.** Attach the chart from blog part 1.
+**3/6.** Attach figure 1 from the blog post.
 
 > The overload began eight days earlier. Our CI ran every check twice. Static checks were 29 of 35 job-minutes per push, and the pre-push hook had already passed them. A commit status that names its checks cut median runner time from 21.2 to 4.2 minutes.
 >
@@ -69,7 +67,7 @@ Six posts. Each one fits in 280 characters, with a link counted as 23.
 > Then heijunka doctor --probe lists the agent CLIs and machines it found.
 >
 > Code: https://github.com/jjjjjjjjjjjjjjjjacob/heijunka
-> First write-up in the 7-part incident series: https://heijunka.ai/blog
+> Blog: https://heijunka.ai/blog
 
 ## Hacker News
 
@@ -97,7 +95,7 @@ Six posts. Each one fits in 280 characters, with a link counted as 23.
 >
 > Limits: it runs on macOS and Linux, not Windows. It doesn't host models, and the agent work runs in the agent CLIs you already have. It is not a cluster scheduler, and it's v0.1.0.
 >
-> I'm writing up the incidents behind it one at a time as a 7-part series, with the data from each one. Part 1 is up: https://heijunka.ai/blog/our-ci-ran-every-check-twice
+> I'm writing up the incidents behind it one at a time, with the data from each one. The CI write-up is up: https://heijunka.ai/blog/our-ci-ran-every-check-twice
 >
 > I'd like to hear where the admission rule is wrong for your machines.
 
@@ -124,7 +122,7 @@ Six posts. Each one fits in 280 characters, with a link counted as 23.
 > Code: https://github.com/jjjjjjjjjjjjjjjjacob/heijunka
 >
 > The admission math: https://heijunka.ai/docs/placement
-> First post in the incident series: https://heijunka.ai/blog/our-ci-ran-every-check-twice
+> The CI write-up: https://heijunka.ai/blog/our-ci-ran-every-check-twice
 
 ### r/codex
 
@@ -156,7 +154,7 @@ Six posts. Each one fits in 280 characters, with a link counted as 23.
 >
 > The part this sub may care about is placement. Before a heavy run starts, heijunka reads load, available memory, memory pressure and the swap paging rate on each machine. It admits the run where load per core stays at or under 1.0 with the run added. A box that holds a large model in memory reports less free memory, so heavy runs go to another box first. Paging above 64 pages per second refuses all work on that machine. When no machine has room, the command exits 75 and names the cause on each one.
 >
-> The placement and swap-paging rules are documented at https://heijunka.ai/docs/placement#swap, and Part 1 of the incident write-ups is up at https://heijunka.ai/blog/our-ci-ran-every-check-twice.
+> The placement and swap-paging rules are documented at https://heijunka.ai/docs/placement#swap, and the CI write-up is at https://heijunka.ai/blog/our-ci-ran-every-check-twice.
 >
 > MIT, macOS and Linux. `npx heijunka init` to try it.
 >
@@ -186,24 +184,24 @@ If you want plainer words, use this one. It has 44 characters.
 >
 > It runs on macOS and Linux. Install it with `npx heijunka init`, `npm i -g heijunka`, `bun add -g heijunka`, or `curl -fsSL https://heijunka.ai/install.sh | sh`. `heijunka ui` opens a local dashboard with 5 views on port 4820.
 >
-> I'm publishing what each fix measured one post at a time as a 7-part series. Part 1 is up at https://heijunka.ai/blog — tell me which incident you want next.
+> I'm publishing what each fix measured, one post at a time. The first is up at https://heijunka.ai/blog. Tell me which incident you want next.
 
 ## Facts used
 
 | Fact | Source |
 | --- | --- |
-| Desktop at load 75 on 24 cores with 125 test processes, laptop at load 9 on 16 cores, November 12, 8 changes and 5 reviews | Blog part 2 |
+| Desktop at load 75 on 24 cores with 125 test processes, laptop at load 9 on 16 cores, November 12, 8 changes and 5 reviews | Draft `load-75-on-one-machine-9-on-the-other` |
 | M4 Max laptop, M2 Ultra desktop, Ryzen 7 mini PC | `site/src/lib/blog.ts`, `MACHINES` |
-| Admission formula, limit 1.0, a heavy run costs 5 cores and 8 GB | Blog part 2, `/docs/placement` |
-| 12 tasks admitted before the reservation fix, 4 after | Blog part 2 |
-| Gates start 40 minutes after admission in the test case | Blog part 2, figure 1 caption |
-| Exit 75 means no machine has room. Exit 69 means the run never started. | Blog part 2, README |
-| 29 of 35 job-minutes, median runner time 21.2 to 4.2 minutes, 983 runs | Blog part 1 |
-| 100 minutes of refusals, 47 GB available, paging above 64 pages per second refuses all work | Blog part 3 |
+| Admission formula, limit 1.0, a heavy run costs 5 cores and 8 GB | Draft `load-75-on-one-machine-9-on-the-other`, `/docs/placement` |
+| 12 tasks admitted before the reservation fix, 4 after | Draft `load-75-on-one-machine-9-on-the-other` |
+| Gates start 40 minutes after admission in the test case | Draft `load-75-on-one-machine-9-on-the-other`, figure 1 caption |
+| Exit 75 means no machine has room. Exit 69 means the run never started. | Draft `load-75-on-one-machine-9-on-the-other`, README |
+| 29 of 35 job-minutes, median runner time 21.2 to 4.2 minutes, 983 runs | Blog `our-ci-ran-every-check-twice` |
+| 100 minutes of refusals, 47 GB available, paging above 64 pages per second refuses all work | Draft `60-refusals-over-swap-nobody-was-using` |
 | Five agent CLIs, custom adapters in `policy.yaml`, `codex exec --json` | README, supported harnesses table |
 | One SQLite file at `~/.local/state/heijunka/hub.db` for mail, threads, tasks and leases | `src/core/paths.ts`, `src/store` |
 | Write tasks close only after an independent verifier, never the owner, on the other agent CLI when it can | `/docs/harnesses` |
 | pstack v0.15.51 from cursor/plugins, `pstack@cursor-plugins` | `src/pstack/pstack.ts`, `/docs/faq` |
 | `heijunka ui`: 5 views, port 4820 | README |
 | v0.1.0, MIT, macOS and Linux, the four install commands | `package.json`, README, `site/src/lib/site.ts` |
-| Blog series: 7 parts, 4 published December 16, 2026 | `site/src/lib/blog.ts` |
+| Blog: 1 post live since December 16, 2026, 3 staged as drafts | `site/src/lib/blog.ts` |

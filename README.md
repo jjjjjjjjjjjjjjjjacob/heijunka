@@ -185,4 +185,4 @@ bun run build && ./dist/heijunka version
 bun run build:platforms    # compiled binaries for npm/<platform>/
 ```
 
-Agent guide: [AGENTS.md](AGENTS.md). License: MIT.
+Agent guide: [AGENTS.md](AGENTS.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Security: [SECURITY.md](SECURITY.md) · Code of Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · License: [MIT](LICENSE).

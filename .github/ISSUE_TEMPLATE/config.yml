@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (Private)
+    url: https://github.com/jjjjjjjjjjjjjjjjacob/heijunka/security/advisories/new
+    about: Please report security issues privately instead of opening a public issue.
+  - name: Documentation & FAQ
+    url: https://heijunka.ai/docs
+    about: Read placement rules, harness setup, CLI reference, and common questions.

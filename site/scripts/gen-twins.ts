@@ -1,6 +1,6 @@
 // Writes site/public/docs/compare.md, site/public/docs/faq.md and site/public/llms-full.txt.
 // compare.md and faq.md come from the same data as /docs/compare and /docs/faq.
-// Run: bun gen-twins.ts /Users/jacob/Developer/heijunka/site
+// Run: bun scripts/gen-twins.ts .
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
