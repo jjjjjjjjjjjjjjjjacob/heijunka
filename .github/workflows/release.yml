@@ -84,7 +84,7 @@ jobs:
         run: npm install -g npm@latest && npm --version
       - run: bun install --frozen-lockfile
       - run: bun run bundle && ./bin/heijunka.js version
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: platform-*
           path: npm-artifacts
