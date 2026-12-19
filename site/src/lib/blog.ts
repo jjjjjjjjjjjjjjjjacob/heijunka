@@ -22,7 +22,7 @@ export const BLOG = {
     "Engineering notes on multi-agent orchestration, compute placement, and removing bottlenecks across local machines and CI.",
 } as const;
 
-/** Published posts, newest first. Promote entries from DRAFTS (and move site/drafts/blog/<slug>.md -> site/public/blog/) to publish. */
+/** Published posts, newest first. */
 export const POSTS: Post[] = [
   {
     slug: "our-ci-ran-every-check-twice",
@@ -30,34 +30,6 @@ export const POSTS: Post[] = [
     dek: "Static checks were 29 of the 35 job-minutes per push, and the pre-push hook had already passed them. A commit status that names its checks cut median runner time from 21.2 to 4.2 minutes.",
     stage: "check",
     waited: "Cloud checks",
-    published: "2026-12-16",
-  },
-];
-
-/** Staged drafts in site/drafts/blog/. Not statically routed, not in sitemap.xml, feed.xml, or llms.txt until promoted to POSTS. */
-export const DRAFTS: Post[] = [
-  {
-    slug: "load-75-on-one-machine-9-on-the-other",
-    title: "Load 75 on one machine, 9 on the other",
-    dek: "A rule in the agents' instructions failed twice. Live-load admission had a hole too: one heavy task every 4 minutes got all 12 admitted. Reserving each lease's cost for its whole life admitted 4.",
-    stage: "place",
-    waited: "Choosing a machine",
-    published: "2026-12-16",
-  },
-  {
-    slug: "60-refusals-over-swap-nobody-was-using",
-    title: "60 refusals over swap nobody was using",
-    dek: "The desktop refused heavy work 60 times in 100 minutes over 33 GB of swap that nothing was paging. Then the paging rate averaged an 800-pages-a-second burst down to 55.",
-    stage: "place",
-    waited: "A false full signal",
-    published: "2026-12-16",
-  },
-  {
-    slug: "our-merge-train-usually-carried-one-commit",
-    title: "Our merge train usually carried one commit",
-    dek: "We batched up to 8 changes into one pre-push run. 73 of the 87 trains that landed carried one. At a 29% failure rate the best batch size is 3.",
-    stage: "land",
-    waited: "Landing",
     published: "2026-12-16",
   },
 ];

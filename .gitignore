@@ -12,6 +12,3 @@ site/out/
 site/node_modules/
 site/.vercel/
 .vercel/
-# Promo Remotion dependencies & rendered media binaries.
-promo/node_modules/
-promo/out/
