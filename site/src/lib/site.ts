@@ -1,9 +1,9 @@
 export const SITE = {
   url: "https://heijunka.ai",
   name: "heijunka",
-  version: "0.1.0",
+  version: "0.1.1",
   /** The date the docs, llms.txt and the Markdown twins last changed. The sitemap and JSON-LD read it. */
-  updated: "2026-12-16",
+  updated: "2026-12-21",
   tagline: "Production leveling for AI coding agents.",
   description:
     "A headless, harness-agnostic CLI for multi-harness orchestration, cross-provider messaging, and live compute placement across machines. No daemon, no control plane.",

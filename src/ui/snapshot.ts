@@ -922,7 +922,7 @@ export async function collectDashboardSnapshot(options: {
 
   return {
     at: now,
-    version: options.version ?? "0.1.0",
+    version: options.version ?? "0.1.1",
     localHost: localHostName,
     fleet: {
       hostsOnline: online.length,

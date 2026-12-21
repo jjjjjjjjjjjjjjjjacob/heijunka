@@ -14,7 +14,7 @@ npm i -g heijunka
 bun add -g heijunka
 curl -fsSL https://heijunka.ai/install.sh | sh
 
-heijunka version          # 0.1.0
+heijunka version          # 0.1.1
 ```
 
 - The unscoped `heijunka` package, which `npx heijunka` runs, pulls the matching prebuilt binary from `@heijunka/darwin-arm64`, `@heijunka/darwin-x64`, `@heijunka/linux-x64` or `@heijunka/linux-arm64`. npm installs only the one that matches your machine. On any other platform the launcher runs the bundled JavaScript on Bun 1.3 or later.

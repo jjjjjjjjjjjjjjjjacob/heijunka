@@ -46,7 +46,7 @@ npm i -g heijunka
 bun add -g heijunka
 curl -fsSL ${SITE.url}/install.sh | sh
 
-heijunka version          # 0.1.0`}
+heijunka version          # 0.1.1`}
       />
       <UL>
         <li>

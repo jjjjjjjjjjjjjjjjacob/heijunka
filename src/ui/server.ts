@@ -48,7 +48,7 @@ export async function startUiServer(opts: UiServerOptions = {}): Promise<Running
         cwd: opts.cwd,
         env: opts.env,
         hours: opts.hours ?? 24,
-        version: opts.version ?? "0.1.0",
+        version: opts.version ?? "0.1.1",
         includeCi: opts.includeCi ?? true,
       }));
 
@@ -148,7 +148,7 @@ export async function startUiServer(opts: UiServerOptions = {}): Promise<Running
   };
 }
 
-export async function uiCommand(argv: string[], version = "0.1.0"): Promise<number> {
+export async function uiCommand(argv: string[], version = "0.1.1"): Promise<number> {
   const args = parseArgs(argv, ["port", "host", "dir", "hours", "interval"]);
   const port = Number(flagString(args, "port") ?? DEFAULT_UI_PORT) || DEFAULT_UI_PORT;
   const hostname = flagString(args, "host") ?? DEFAULT_UI_HOST;

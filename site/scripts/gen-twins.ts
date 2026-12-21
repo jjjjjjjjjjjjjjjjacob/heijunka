@@ -80,7 +80,7 @@ const fence = (title: string, code: string) => {
 
 > heijunka is a headless, harness-agnostic CLI for AI coding agents. It orchestrates Claude Code, Codex, Antigravity, OpenCode and Pi, carries mail and contracted tasks between them, and starts heavy work only on a machine that has room for it, with no daemon and no control plane.
 
-This file holds every page of the heijunka docs at ${URL}/docs, in reading order, as Markdown. Version 0.1.0. MIT license. Source code: https://github.com/jjjjjjjjjjjjjjjjacob/heijunka. The index of this site for agents is ${URL}/llms.txt.
+This file holds every page of the heijunka docs at ${URL}/docs, in reading order, as Markdown. Version 0.1.1. MIT license. Source code: https://github.com/jjjjjjjjjjjjjjjjacob/heijunka. The index of this site for agents is ${URL}/llms.txt.
 
 Install with any one of these:
 

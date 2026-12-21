@@ -14,7 +14,20 @@ export const metadata: Metadata = {
     canonical: "/blog",
     types: { "application/rss+xml": [{ url: "/feed.xml", title: `${SITE.name} blog` }] },
   },
-  openGraph: { type: "website", url: "/blog", siteName: SITE.name, title: `${SITE.name} blog`, description: BLOG.description },
+  openGraph: {
+    type: "website",
+    url: "/blog",
+    siteName: SITE.name,
+    title: `${SITE.name} blog`,
+    description: BLOG.description,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE.name} blog` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name} blog`,
+    description: BLOG.description,
+    images: ["/opengraph-image"],
+  },
 };
 
 const minutes = (slug: string) => readingMinutes(bodyOf(readFileSync(join(process.cwd(), "public", "blog", `${slug}.md`), "utf8")));
