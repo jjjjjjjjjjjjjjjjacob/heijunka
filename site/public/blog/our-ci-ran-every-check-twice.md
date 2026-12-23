@@ -61,7 +61,19 @@ I don't have a bill for the months after the change, so I won't put a dollar fig
 
 This change did not add local load. The hook already ran these checks before every push. What changed is where the only copy ran. Before November 4, CI caught what a slow or broken local machine missed. After it, the local machine was the check, and a push waited for whichever machine the agent was on.
 
-That made local capacity matter in a new way. Eight days later, one of those machines was at load 75 and the other was at 9.
+That made local capacity matter in a new way. Eight days later, agents piled every test gate for 8 changes and 5 reviews onto one 24-core desktop, pushing it to load 75 with 125 test processes while the 16-core laptop next to it sat at load 9.
+
+## How we solved the local bottleneck with heijunka
+
+The orchestrator's prompt already said to spread heavy runs across machines, and it failed because nothing in the command path counted running jobs.
+
+The fix moved admission out of the prompt and into the command every agent runs:
+
+1. Probe live CPU load, available memory, memory pressure and swap paging across every local and SSH-reachable machine before starting a job.
+2. Route each heavy run to the machine with the most headroom and reserve its cost for the lease's whole life, keeping `(max(load1 + starting, reserved) + cost) / cores <= 1.0`.
+3. When no machine has room, return `exit 75` and name the blocking cause on every machine instead of piling onto an overloaded box.
+
+That command is [heijunka](/). Running local gates through `heijunka run --kind heavy --snapshot -- bun run check` snapshots uncommitted work onto whichever machine has headroom, reuses warm worktree pools to skip cold installs, and lets you skip duplicate CI checks without melting one workstation while the rest of your machines sit idle.
 
 ## What to steal
 
@@ -69,4 +81,4 @@ That made local capacity matter in a new way. Eight days later, one of those mac
 - Make the proof name the checks it covers, and skip only those. Run everything when the proof is missing, incomplete or unreadable.
 - Post the proof only for a clean tree at the pushed commit.
 - Keep one nightly run of every check, so differences between the local machines and CI still show up.
-- When local checks are the gate, run them where there is room. `heijunka run --kind heavy --snapshot -- bun run check` snapshots the uncommitted work and runs it on the machine with the most headroom. The [placement docs](/docs/placement#snapshots) explain snapshots and warm pools.
+- Once local checks become the real gate, enforce capacity in the command path instead of the prompt. `heijunka run --kind heavy --snapshot -- bun run check` puts heavy checks on the machine with headroom and exits 75 when none has room. See the [placement docs](/docs/placement#snapshots) for snapshots and warm pools.
