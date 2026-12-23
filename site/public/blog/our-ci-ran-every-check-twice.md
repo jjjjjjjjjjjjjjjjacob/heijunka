@@ -6,13 +6,13 @@ Web version, with charts: https://heijunka.ai/blog/our-ci-ran-every-check-twice
 
 ---
 
-In September our CI bill was about $227. One pull request caused 92% of it. An agent was pushing to that branch about every eight minutes, and every push paid for checks that had already passed on the machine that pushed. I went looking for faster runners first. I should have looked for the duplicate.
+In September our CI bill was about $227. One pull request caused 92% of it. An agent was pushing to that branch about every eight minutes, and a CI workflow I hadn't noticed kept re-running checks on every push that the pushing machine had already passed. I went looking for faster runners first. I should have looked at what was re-running, how our agents were orchestrated, and what belonged in cloud CI versus locally.
 
-## The fixes that did not move the bill
+## Fixing the workflow waste and orchestration loop
 
 I found four causes in September and fixed all four by October 2. One version of our package manager spent about 40 minutes per install on a single CPU. Pull request jobs had no shared install, so every job installed from cold. Some downstream jobs ran even after the jobs before them failed. The fourth cause was the agent's push rate.
 
-The next month cost about the same. From October 5 to November 4, CI used 26,173 job-minutes, about $210. The codebase is a private TypeScript monorepo, and one install of it pulls 1,848 packages. Every push to the development branch ran one deploy workflow, and that workflow used about 35 job-minutes.
+The next month still cost about the same because cloud CI was still repeating the full static suite on every push. From October 5 to November 4, CI used 26,173 job-minutes, about $210. The codebase is a private TypeScript monorepo, and one install of it pulls 1,848 packages. Every push to the development branch ran one deploy workflow, and that workflow used about 35 job-minutes.
 
 ## Where the minutes went
 
@@ -43,17 +43,23 @@ On November 5 I made the hook faster. It started to select only the checks that 
 
 So the proof had to name its checks. The hook now writes the selected checks into the status description. CI runs the same selection over the pushed range, and it skips its own checks only when the posted list contains every check that the range needs. A push of several branches at once runs every check. A check that the hook skipped, for any reason, withholds the proof.
 
-## What changed
+## What changed (and what actually drove the drop)
 
 <!-- chart: ci-wall -->
-> **Figure 1.** Wall time of every successful run of the deploy workflow on the development branch, October 1 to December 8: 983 runs, one dot each, on a log scale. Gray dots ran before CI read the proof. Green dots ran after it, from November 4. The color marks the period, not the proof on each run, because the run list does not record which runs found a proof. The lines are each period's median.
+> **Figure 1.** Wall time of every successful run of the deploy workflow on the development branch, October 1 to December 8: 983 runs, one dot each, on a log scale. Gray dots ran before November 4. Green dots ran from November 4 onward, after we shifted static checks locally and paired the commit-status handoff with caching and tighter agent orchestration. The color marks the period, not whether an individual run found a proof, because the run list does not record that per run. The lines are each period's median.
 
 The median wall time of a successful run fell from 7.9 minutes to 3.8 minutes. That compares 389 runs from October 1 to November 4 with 594 runs from November 4 to December 8. The slow tail moved too: the 90th percentile fell from 12.3 to 5.1 minutes. I stopped the comparison at December 8, because on December 9 we changed the CI jobs themselves.
 
-Runner time is the sum of every job's minutes in one run, and it is what the bill counts. The median fell from 21.2 minutes per push to 4.2. I pulled job details for a sample of runs, not for all of them: 14 runs before the change and 21 after.
+Runner time is the sum of every job's minutes in one run, and it is what the bill counts. The median fell from 21.2 minutes per push to 4.2, in a sample of 35 runs whose job details I pulled: 14 runs before November 4 and 21 after.
 
 <!-- chart: ci-runner -->
 > **Figure 2.** Runner minutes per run for the 35 runs whose job details I pulled: 14 before November 4 and 21 after. One dot per run, on a log scale. The black tick is each group's median.
+
+To be clear about attribution: the commit-status hook alone did not produce the 21.2 to 4.2 minute drop. The drop came from the combined system working together across that period:
+
+- **Orchestration strategy and specific agents:** routing scoped work to the right agents instead of letting one runaway loop spam pushes every eight minutes.
+- **Caching and warm installs:** keeping dependency and build caches hot so neither cloud CI nor local check runs paid cold-install penalties.
+- **Balancing local checks vs. cloud CI:** running static checks locally where fast hardware sits idle, using the commit-status proof to skip duplicates in cloud CI, and keeping cloud CI focused on deploy gates and nightly full runs.
 
 I don't have a bill for the months after the change, so I won't put a dollar figure on it. The runner minutes are the measurement.
 

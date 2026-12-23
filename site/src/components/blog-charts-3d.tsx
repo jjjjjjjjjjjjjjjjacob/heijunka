@@ -220,7 +220,7 @@ const WALL_VIEWS: Record<string, View> = {
 };
 
 const WALL_LABELS: Label[] = [
-  { key: "cut", text: "Nov 4 · CI reads the proof", at: [CUT_X, H + 0.55, -D / 2], tone: "ink" },
+  { key: "cut", text: "Nov 4 · local/cloud split", at: [CUT_X, H + 0.55, -D / 2], tone: "ink" },
   {
     key: "medB",
     text: `median ${fmt(CI_SUMMARY.wallBefore)} min`,
@@ -459,7 +459,7 @@ function buildWall(a: BuildArgs): ChartApi | null {
     stem.scale.set(1, p.y, 1);
     marker.visible = stem.visible = true;
     (marker.material as THREE.SpriteMaterial).color.setHex(p.after ? AFTER : 0xffffff);
-    a.onTip({ lines: [`${hoursToDate(r.h, true)} UTC`, `${fmt(r.m, 2)} min wall time`, p.after ? "after the proof" : "before the proof"], tone: p.after ? "after" : "before" });
+    a.onTip({ lines: [`${hoursToDate(r.h, true)} UTC`, `${fmt(r.m, 2)} min wall time`, p.after ? "from Nov 4" : "before Nov 4"], tone: p.after ? "after" : "before" });
   };
   const onLeave = () => {
     hovered = -1;
@@ -745,7 +745,7 @@ function buildRunner(a: BuildArgs): ChartApi | null {
     tw.mesh.instanceColor!.needsUpdate = true;
     renderer.domElement.style.cursor = "crosshair";
     const r = tw.cells[i]!.r;
-    a.onTip({ lines: [hoursToDate(r.h), `${fmt(r.m, 2)} runner minutes`, t === 0 ? "before the proof" : "after the proof"], tone: t === 0 ? "before" : "after" });
+    a.onTip({ lines: [hoursToDate(r.h), `${fmt(r.m, 2)} runner minutes`, t === 0 ? "before Nov 4" : "from Nov 4"], tone: t === 0 ? "before" : "after" });
   };
   const onLeave = () => {
     restore();

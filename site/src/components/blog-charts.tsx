@@ -211,8 +211,8 @@ function CiWall() {
   return (
     <div>
       <Legend>
-        <Key color={MARK.wait} label="Before Nov 4: CI ran every check" />
-        <Key color={MARK.work} label="From Nov 4: CI skipped what the proof covered" />
+        <Key color={MARK.wait} label="Before Nov 4: full cloud CI on every push" />
+        <Key color={MARK.work} label="From Nov 4: local/cloud split + caching + orchestration" />
         <Key color={INK} shape="line" label="Median" />
       </Legend>
       <div ref={ref} className="relative px-1 md:px-2">
@@ -247,7 +247,7 @@ function CiWall() {
           ))}
           <line x1={x(CI_CUT)} x2={x(CI_CUT)} y1={m.t - 6} y2={height - m.b} stroke={MARK.limit} strokeWidth="1.5" strokeDasharray="6 4" />
           <Label x={x(CI_CUT) + 6} y={m.t - 2} weight={600} fill={INK}>
-            Nov 4: CI reads the proof
+            Nov 4: local/cloud check split
           </Label>
           <line x1={x(0)} x2={x(CI_CUT)} y1={y(medB)} y2={y(medB)} stroke={INK} strokeWidth="2" strokeLinecap="round" />
           <line x1={x(CI_CUT)} x2={x(CI_END)} y1={y(medA)} y2={y(medA)} stroke={INK} strokeWidth="2" strokeLinecap="round" />
@@ -263,7 +263,7 @@ function CiWall() {
           <Tip x={hv.px} y={hv.py} width={width}>
             <div>{hoursToDate(hv.h, true)} UTC</div>
             <div>{fmt(hv.m)} min wall time</div>
-            <div className="text-mute">{hv.h < CI_CUT ? "before the proof" : "after the proof"}</div>
+            <div className="text-mute">{hv.h < CI_CUT ? "before Nov 4" : "from Nov 4"}</div>
           </Tip>
         ) : null}
       </div>

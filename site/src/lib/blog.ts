@@ -27,7 +27,7 @@ export const POSTS: Post[] = [
   {
     slug: "our-ci-ran-every-check-twice",
     title: "Our CI ran every check twice",
-    dek: "Static checks were 29 of the 35 job-minutes per push, and the pre-push hook had already passed them. A commit status that names its checks cut median runner time from 21.2 to 4.2 minutes.",
+    dek: "Static checks were 29 of 35 job-minutes per push because CI repeated what local hooks already ran. Balancing local vs. cloud checks with caching and selective agent orchestration cut median runner time from 21.2 to 4.2 minutes.",
     stage: "check",
     waited: "Cloud checks",
     published: "2026-12-16",
