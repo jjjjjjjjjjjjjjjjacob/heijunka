@@ -81,6 +81,11 @@ The fix moved admission out of the prompt and into the command every agent runs:
 
 That command is [heijunka](/). Running local gates through `heijunka run --kind heavy --snapshot -- bun run check` snapshots uncommitted work onto whichever machine has headroom, reuses warm worktree pools to skip cold installs, and lets you skip duplicate CI checks without melting one workstation while the rest of your machines sit idle.
 
+Having `heijunka` in place in September would also have helped on both sides of the original CI spike:
+
+- **Avoiding the push storm in the first place:** a `heijunka` write task runs in an isolated local git worktree with explicit evidence requirements and does not close until an independent reviewer passes `heijunka verify`, instead of one unsupervised agent pushing intermediate attempts onto a CI-watched branch every eight minutes.
+- **Catching the unnoticed re-running workflow sooner:** `heijunka ui` pulls recent GitHub Actions runs (`gh run list`) alongside local check runs and active agent tasks (and `heijunka scout` surfaces failed workflows as signals), so a redundant workflow firing every few minutes shows up on screen right away rather than on the monthly invoice. It won't rewrite your `.github/workflows` YAML for you, but it keeps runaway push loops local and makes duplicate cloud runs hard to miss.
+
 ## What to steal
 
 - Put your CI job list next to your pre-push hook before you buy faster runners. Count the minutes that appear in both.
