@@ -9,7 +9,7 @@ export function SiteFooter() {
         <div className="flex items-center gap-2.5">
           <HexMark className="size-5 text-ink" />
           <span className="wide font-bold">heijunka</span>
-          <span className="font-mono text-[11px] text-mute">v{SITE.version} · MIT license</span>
+          <span className="font-mono text-[11px] text-mute">v{SITE.version} · MIT-licensed engine</span>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-graphite md:ml-auto">
           <Link href="/docs" className="hover:text-ink">

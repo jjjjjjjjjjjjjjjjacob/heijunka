@@ -1,6 +1,6 @@
 {
   "name": "heijunka",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "type": "module",
   "description": "Headless, harness-agnostic agent orchestration, cross-provider messaging, and live compute placement across machines",
   "homepage": "https://heijunka.ai",
@@ -23,7 +23,7 @@
     "@clack/prompts": "^1.8.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.6",
-    "bun": "1.4.2"
+    "bun": "1.4.4"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",
@@ -63,9 +63,9 @@
     "access": "public"
   },
   "optionalDependencies": {
-    "@heijunka/darwin-arm64": "0.1.1",
-    "@heijunka/darwin-x64": "0.1.1",
-    "@heijunka/linux-x64": "0.1.1",
-    "@heijunka/linux-arm64": "0.1.1"
+    "@heijunka/darwin-arm64": "0.1.3",
+    "@heijunka/darwin-x64": "0.1.3",
+    "@heijunka/linux-x64": "0.1.3",
+    "@heijunka/linux-arm64": "0.1.3"
   }
 }

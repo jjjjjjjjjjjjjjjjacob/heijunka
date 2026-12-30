@@ -19,6 +19,7 @@ import { collectSelfMetrics, type SelfMetricsPayload } from "../cli/host-command
 import { hostLabel } from "../programs/store.ts";
 import { isPidAlive, listInstances } from "../store/repo.ts";
 import { listTasks } from "../tasks/tasks.ts";
+import { maskProjectCredentials, projectReader, type ProjectReader } from "./project-snapshot.ts";
 import type {
   CiRunSummary,
   FleetDashboardSnapshot,
@@ -560,14 +561,22 @@ function buildGraph(
   return { nodes, edges };
 }
 
-export async function collectDashboardSnapshot(options: {
+type DashboardOptions = {
   cwd?: string;
   env?: Env;
   hours?: number;
   version?: string;
   includeCi?: boolean;
   now?: number;
-} = {}): Promise<FleetDashboardSnapshot> {
+};
+
+export type DashboardCollection = { dashboard: FleetDashboardSnapshot; readProject: ProjectReader };
+
+export async function collectDashboardSnapshot(options: DashboardOptions = {}): Promise<FleetDashboardSnapshot> {
+  return (await collectDashboardData(options)).dashboard;
+}
+
+export async function collectDashboardData(options: DashboardOptions = {}): Promise<DashboardCollection> {
   const now = options.now ?? Date.now();
   const hours = options.hours ?? 24;
   const mail = openContext({ cwd: options.cwd, env: options.env });
@@ -746,17 +755,19 @@ export async function collectDashboardSnapshot(options: {
 
   // Map latest message per thread for live progress visibility on tasks.
   const latestByThread = new Map<string, { from: string; text: string; at: number }>();
+  const projectUpdates = new Map<string, { project_key: string | null; text: string; at: number }>();
   try {
     for (const row of mail.db
-      .query<{ thread_id: string; from_id: string; subject: string | null; body: string; created_at: number }, []>(
-        `SELECT m.thread_id, m.from_id, m.subject, m.body, m.created_at
-         FROM messages m
+      .query<{ project_key: string | null; thread_id: string; from_id: string; subject: string | null; body: string; created_at: number }, []>(
+        `SELECT m.thread_id, m.from_id, m.subject, m.body, m.created_at, th.project_key
+         FROM messages m LEFT JOIN threads th ON th.id = m.thread_id
          INNER JOIN (SELECT thread_id, MAX(created_at) AS max_at FROM messages GROUP BY thread_id) latest
            ON latest.thread_id = m.thread_id AND latest.max_at = m.created_at`,
       )
       .all()) {
-      const excerpt = (row.body || row.subject || "").replace(/\s+/g, " ").trim().slice(0, 180);
-      latestByThread.set(row.thread_id, { from: row.from_id, text: excerpt, at: row.created_at });
+      const text = (row.body || row.subject || "").replace(/\s+/g, " ").trim();
+      projectUpdates.set(row.thread_id, { project_key: row.project_key, text: maskProjectCredentials(text).slice(0, 300), at: row.created_at });
+      latestByThread.set(row.thread_id, { from: row.from_id, text: text.slice(0, 180), at: row.created_at });
     }
   } catch {}
 
@@ -767,7 +778,8 @@ export async function collectDashboardSnapshot(options: {
     }
   }
 
-  const tasks: TaskSummary[] = listTasks(mail.db)
+  const allTasks = listTasks(mail.db);
+  const tasks: TaskSummary[] = allTasks
     .slice(0, 50)
     .map((t) => {
       const ownerInst = rawInstById.get(t.owner_id);
@@ -835,9 +847,11 @@ export async function collectDashboardSnapshot(options: {
   const gitCache = new Map<string, { project: string; branch: string | null }>();
   const RECENT_INSTANCE_MS = 2 * 3_600_000;
   const instancesByPid = new Map<number, InstanceSummary>();
+  const aliveInstances = new Set<string>();
   const instances: InstanceSummary[] = allRawInstances
     .map((i) => {
       const alive = Boolean(i.pid && isPidAlive(i.pid));
+      if (alive) aliveInstances.add(i.id);
       const unread = unreadByInst.get(i.id) ?? 0;
       const proj = i.project_key ? projectByKey.get(i.project_key) : undefined;
       const activeTask = activeTaskByInst.get(i.id) ?? null;
@@ -920,9 +934,9 @@ export async function collectDashboardSnapshot(options: {
   const graph = buildGraph(hosts, tasks, instances, projects, landq, refusals, now, landqHostName);
   const ciRuns = options.includeCi === false ? [] : fetchRecentCiRuns(options.cwd, projects.map((p) => p.root), now);
 
-  return {
+  const dashboard: FleetDashboardSnapshot = {
     at: now,
-    version: options.version ?? "0.1.1",
+    version: options.version ?? "0.1.3",
     localHost: localHostName,
     fleet: {
       hostsOnline: online.length,
@@ -949,5 +963,9 @@ export async function collectDashboardSnapshot(options: {
     instances,
     liveAgents,
     ciRuns,
+  };
+  return {
+    dashboard,
+    readProject: projectReader({ at: now, instances: allRawInstances, tasks: allTasks, hosts, alive: aliveInstances, updates: projectUpdates, title: taskTitle }),
   };
 }

@@ -19,6 +19,8 @@
 
 ## Quickstart
 
+The engine, CLI and full local dashboard run on your machines under the [MIT license](LICENSE). Scratchi is the cloud platform for Heijunka. Its separate proprietary hosting can display a project’s agents, tasks and handoffs when the Scratchi installation supports Heijunka sync.
+
 ```bash
 # Run without installing globally, or install from npm (prebuilt @heijunka/* binaries; falls back to Bun if needed)
 npx heijunka init
@@ -37,6 +39,15 @@ heijunka doctor --probe    # inspect detected harnesses, hosts, and tools
 heijunka chat              # start an interactive orchestrator session (--harness claude|codex|agy|opencode|pi|<custom>)
 heijunka ui --open         # open the live localhost dashboard (http://127.0.0.1:4820)
 ```
+
+To share progress, install a Scratchi CLI with Heijunka sync on your `PATH` and sign in to an installation that supports it. Your account needs write access to the destination project. Run these commands from the project’s Git checkout.
+
+```bash
+scratchi login --url ORIGIN
+heijunka cloud connect PROJECT_ID --label "Workstation 1"
+```
+
+Connect runs in the foreground. In a bound checkout you can omit `PROJECT_ID`. Open the project’s Heijunka view in Scratchi to follow progress. The default stream contains project-scoped agent and task status with pseudonymous IDs. Add `--details` to include model names, task titles and update excerpts, or `--capacity` to include metrics from hosts working on the project. Ctrl-C stops the stream and keeps its last frame. Use `heijunka cloud status` to inspect sources and `heijunka cloud disconnect PROJECT_ID SOURCE_ID` to remove one permanently.
 
 Inside an existing coding session, invoke `/orchestrate` instead of `heijunka chat`.
 
@@ -142,6 +153,9 @@ heijunka lease acquire|release|ls
 heijunka metrics [--self] [--hours 24] [--json]
 heijunka diagnose [--hours 24] [--json]
 heijunka ui [--port 4820] [--open] [--install|--uninstall]
+heijunka cloud connect [PROJECT_ID] [--label NAME] [--port N] [--details] [--capacity] [--new-source] [--once]
+heijunka cloud status [PROJECT_ID]
+heijunka cloud disconnect PROJECT_ID SOURCE_ID
 
 # Multi-agent orchestration, contracts, messaging, and memory
 heijunka chat [--harness <name>]

@@ -6,7 +6,7 @@
 
 import { flagString, parseArgs } from "./args.ts";
 
-const VERSION = "0.1.1";
+const VERSION = "0.1.3";
 
 const HELP = `heijunka ${VERSION}: multi-harness orchestration, cross-provider messaging, and live compute placement
 
@@ -25,6 +25,7 @@ Usage:
                                             Diagnose fleet skew, swap contention, kind mis-sizing, warm-pool starvation and regressions
   heijunka ui [--port 4820] [--host 127.0.0.1] [--open] [--install|--uninstall]
                                             Live localhost dashboard (Obsidian force graph, 3D fleet space, Gantt flow, telemetry)
+  heijunka cloud connect|status|disconnect      Share project progress with Scratchi (heijunka cloud help for options)
   heijunka lease acquire [--kind heavy|sim|agent|check|dev] [--workload <name>] [--host auto|<name>] [--needs a,b] [--port <n>] [--ttl 2h] [--label "..."] [--wait]
                                             Hold a slot on the host with room; prints the host and the lease id
   heijunka lease release <id> | ls              End a lease; list the live leases on every host
@@ -162,6 +163,8 @@ async function main(argv: string[]): Promise<number> {
       return (await import("./host-commands.ts")).metricsCommand(rest);
     case "diagnose":
       return (await import("./host-commands.ts")).diagnoseCommand(rest);
+    case "cloud":
+      return (await import("./cloud.ts")).cloudCommand(rest);
     case "ui":
       return (await import("../ui/server.ts")).uiCommand(rest, VERSION);
     case "lease":

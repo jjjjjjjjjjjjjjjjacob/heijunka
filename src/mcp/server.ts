@@ -57,7 +57,7 @@ import {
   writeMemory,
 } from "../memory/memory.ts";
 
-const VERSION = "0.1.1";
+const VERSION = "0.1.3";
 
 type Json = Record<string, unknown>;
 type Tool = {
