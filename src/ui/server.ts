@@ -10,7 +10,8 @@ import { selfCommand } from "../core/self.ts";
 import { installAgent, jobEnv, removeAgent } from "../launchd/launchd.ts";
 import { installSystemdService, removeSystemdService } from "../launchd/systemd.ts";
 import { renderDashboardHtml } from "./dashboard-html.ts";
-import { collectDashboardSnapshot } from "./snapshot.ts";
+import { collectDashboardData, type DashboardCollection } from "./snapshot.ts";
+import type { ProjectSelection } from "./project-snapshot.ts";
 import type { FleetDashboardSnapshot } from "./types.ts";
 
 export const UI_LABEL = "ai.heijunka.ui";
@@ -28,7 +29,7 @@ export type UiServerOptions = {
   version?: string;
   includeCi?: boolean;
   /** Optional snapshot provider override for deterministic unit tests. */
-  collect?: () => Promise<FleetDashboardSnapshot>;
+  collect?: () => Promise<FleetDashboardSnapshot | DashboardCollection>;
 };
 
 export type RunningUiServer = {
@@ -44,16 +45,32 @@ export async function startUiServer(opts: UiServerOptions = {}): Promise<Running
   const collect =
     opts.collect ??
     (() =>
-      collectDashboardSnapshot({
+      collectDashboardData({
         cwd: opts.cwd,
         env: opts.env,
         hours: opts.hours ?? 24,
-        version: opts.version ?? "0.1.1",
+        version: opts.version ?? "0.1.2",
         includeCi: opts.includeCi ?? true,
       }));
 
-  let latest: FleetDashboardSnapshot = await collect();
-  const subscribers = new Set<(payload: string) => void>();
+  let latest = await collect();
+  const dashboard = () => "dashboard" in latest ? latest.dashboard : latest;
+  const snapshot = (selection: ProjectSelection | null) => {
+    if (!selection) return dashboard();
+    if ("readProject" in latest) return latest.readProject(selection);
+    return { project_key: selection.project, at: latest.at, instances: [], tasks: [], hosts: [] };
+  };
+  const subscribers = new Map<(payload: string) => void, { selection: ProjectSelection | null; close: () => void }>();
+  const frames = new Map<string, string>();
+  const frame = (selection: ProjectSelection | null) => {
+    const key = JSON.stringify(selection);
+    let result = frames.get(key);
+    if (result === undefined) {
+      result = `data: ${JSON.stringify(snapshot(selection))}\n\n`;
+      frames.set(key, result);
+    }
+    return result;
+  };
   let inflight = false;
 
   const refresh = async () => {
@@ -61,8 +78,8 @@ export async function startUiServer(opts: UiServerOptions = {}): Promise<Running
     inflight = true;
     try {
       latest = await collect();
-      const frame = `data: ${JSON.stringify(latest)}\n\n`;
-      for (const send of subscribers) send(frame);
+      frames.clear();
+      for (const [send, { selection }] of subscribers) send(frame(selection));
     } catch {
       // Keep serving last known snapshot if a transient probe fails.
     } finally {
@@ -72,6 +89,10 @@ export async function startUiServer(opts: UiServerOptions = {}): Promise<Running
 
   const timer = setInterval(refresh, pollMs);
   timer.unref?.();
+  const keepalive = setInterval(() => {
+    for (const send of subscribers.keys()) send(`: keepalive ${Date.now()}\n\n`);
+  }, 20_000);
+  keepalive.unref?.();
 
   const html = renderDashboardHtml({ title: "heijunka · Floor & Flow Control" });
 
@@ -85,44 +106,49 @@ export async function startUiServer(opts: UiServerOptions = {}): Promise<Running
         return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
       }
       if (url.pathname === "/api/health") {
-        return Response.json({ ok: true, at: latest.at, hostsOnline: latest.fleet.hostsOnline, hostsTotal: latest.fleet.hostsTotal });
+        const current = dashboard();
+        return Response.json({ ok: true, at: current.at, hostsOnline: current.fleet.hostsOnline, hostsTotal: current.fleet.hostsTotal });
+      }
+      const project = url.searchParams.get("project");
+      let selection: ProjectSelection | null = null;
+      if (project !== null && ["/api/events", "/api/snapshot"].includes(url.pathname)) {
+        if (!/^[a-z0-9-]+-[a-f0-9]{8}$/.test(project) || project.length > 264 || url.searchParams.getAll("project").length !== 1) {
+          return new Response("Invalid project key", { status: 400 });
+        }
+        selection = { project, details: url.searchParams.get("details") === "1", capacity: url.searchParams.get("capacity") === "1" };
       }
       if (url.pathname === "/api/snapshot") {
         if (url.searchParams.get("refresh") === "1") await refresh();
-        return Response.json(latest, { headers: { "cache-control": "no-store" } });
+        return Response.json(snapshot(selection), { headers: { "cache-control": "no-store" } });
       }
       if (url.pathname === "/api/diagnose") {
-        return Response.json(latest.diagnose, { headers: { "cache-control": "no-store" } });
+        return Response.json(dashboard().diagnose, { headers: { "cache-control": "no-store" } });
       }
       if (url.pathname === "/api/events") {
+        if (subscribers.size >= 256) return new Response("Too many live viewers", { status: 429 });
         const encoder = new TextEncoder();
-        let cleanup: (() => void) | null = null;
+        let remove: () => boolean;
         const stream = new ReadableStream<Uint8Array>({
           start(controller) {
-            const send = (frame: string) => {
-              try {
-                controller.enqueue(encoder.encode(frame));
-              } catch {
-                cleanup?.();
-              }
+            const close = () => {
+              if (remove()) controller.close();
             };
-            subscribers.add(send);
-            cleanup = () => {
-              subscribers.delete(send);
-              clearInterval(keepalive);
+            const send = (payload: string) => {
+              if ((controller.desiredSize ?? 0) <= 0) close();
+              else controller.enqueue(encoder.encode(payload));
             };
-            send(`data: ${JSON.stringify(latest)}\n\n`);
-            const keepalive = setInterval(() => send(`: keepalive ${Date.now()}\n\n`), 20_000);
-            req.signal.addEventListener("abort", () => {
-              cleanup?.();
-              try {
-                controller.close();
-              } catch {}
-            });
+            remove = () => {
+              if (!subscribers.delete(send)) return false;
+              frames.delete(JSON.stringify(selection));
+              req.signal.removeEventListener("abort", close);
+              return true;
+            };
+            subscribers.set(send, { selection, close });
+            req.signal.addEventListener("abort", close, { once: true });
+            if (req.signal.aborted) close();
+            else send(frame(selection));
           },
-          cancel() {
-            cleanup?.();
-          },
+          cancel() { remove(); },
         });
         return new Response(stream, {
           headers: {
@@ -142,13 +168,14 @@ export async function startUiServer(opts: UiServerOptions = {}): Promise<Running
     port: actualPort,
     stop: () => {
       clearInterval(timer);
-      subscribers.clear();
+      clearInterval(keepalive);
+      for (const viewer of subscribers.values()) viewer.close();
       server.stop(true);
     },
   };
 }
 
-export async function uiCommand(argv: string[], version = "0.1.1"): Promise<number> {
+export async function uiCommand(argv: string[], version = "0.1.2"): Promise<number> {
   const args = parseArgs(argv, ["port", "host", "dir", "hours", "interval"]);
   const port = Number(flagString(args, "port") ?? DEFAULT_UI_PORT) || DEFAULT_UI_PORT;
   const hostname = flagString(args, "host") ?? DEFAULT_UI_HOST;

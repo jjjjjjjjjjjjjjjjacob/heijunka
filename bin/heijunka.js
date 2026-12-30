@@ -5,8 +5,9 @@
 //   2. the system bun with the bundle;
 //   3. the bun binary from the `bun` dependency with the bundle.
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { constants } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,8 +19,7 @@ const binary = platformBinary();
 if (binary) {
   if (process.env.HEIJUNKA_DEBUG) process.stderr.write(`heijunka: running ${binary}\n`);
   // The binary finds the plugins and skills through HEIJUNKA_REPO: they live in this package.
-  const result = spawnSync(binary, process.argv.slice(2), { stdio: "inherit", env: { HEIJUNKA_REPO: root, ...process.env } });
-  process.exit(result.status ?? 1);
+  launch(binary, process.argv.slice(2));
 } else if (process.versions.bun) {
   await import(script);
 } else {
@@ -28,8 +28,21 @@ if (binary) {
     process.stderr.write("heijunka needs Bun. Install it: curl -fsSL https://bun.sh/install | bash\n");
     process.exit(1);
   }
-  const result = spawnSync(bun, [script, ...process.argv.slice(2)], { stdio: "inherit", env: { HEIJUNKA_REPO: root, ...process.env } });
-  process.exit(result.status ?? 1);
+  launch(bun, [script, ...process.argv.slice(2)]);
+}
+
+function launch(command, args) {
+  const child = spawn(command, args, { stdio: "inherit", env: { HEIJUNKA_REPO: root, ...process.env } });
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+    process.once(signal, () => child.kill(signal));
+  }
+  child.once("error", (error) => {
+    process.stderr.write(`heijunka: ${error.message}\n`);
+    process.exitCode = 1;
+  });
+  child.once("close", (code, signal) => {
+    process.exitCode = code ?? (signal ? 128 + constants.signals[signal] : 1);
+  });
 }
 
 function findBun() {

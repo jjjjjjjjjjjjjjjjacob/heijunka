@@ -456,7 +456,9 @@ heijunka ui --install     # keep it running: launchd or systemd --user`}
             Status
           </h2>
           <p className="max-w-[60ch] text-[15px] leading-relaxed md:col-span-7">
-            Local + SSH today. Opt-in cloud telemetry relay for anywhere floor visibility is planned after v0.1 local proof.
+            The MIT-licensed engine, CLI and full dashboard run on your machines. Scratchi is the cloud platform for Heijunka. Its separate proprietary hosting can show
+            agent status, tasks and handoffs for one project. To connect, install Heijunka and a Scratchi CLI with Heijunka sync on your PATH. Sign in to a compatible
+            Scratchi installation with project write access, then run <code>heijunka cloud connect PROJECT_ID</code> from the repository.
           </p>
         </div>
       </section>

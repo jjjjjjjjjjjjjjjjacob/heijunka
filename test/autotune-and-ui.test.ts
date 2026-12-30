@@ -28,6 +28,7 @@ import {
   statsForCommand,
 } from "../src/hosts/telemetry.ts";
 import { startUiServer } from "../src/ui/server.ts";
+import { maskProjectCredentials, projectReader } from "../src/ui/project-snapshot.ts";
 import { taskTitle } from "../src/ui/snapshot.ts";
 import type { FleetDashboardSnapshot } from "../src/ui/types.ts";
 import type { Host } from "../src/core/schema.ts";
@@ -351,7 +352,25 @@ describe("3. Fleet diagnostics and heijunka ui HTTP/SSE server", () => {
       liveAgents: [],
       ciRuns: [],
     };
-    const srv = await startUiServer({ port: 0, pollMs: 60_000, collect: async () => fakeSnapshot });
+    const project = "repo-1234abcd";
+    const other = "else-1234abcd";
+    const instance = { project_key: project, id: "worker@private-repo", role: "worker", harness: "codex", model: "secret-model", last_seen: 12, status: "running" as const };
+    const task = { project_key: project, id: "private-task", status: "in_progress" as const, created_at: 10, closed_at: null, owner_id: instance.id,
+      verifier_id: "external-reviewer", brief: "Verify live updates", thread_id: "thread-1" };
+    const host = { name: "private-host", local: false, reachable: true, cores: 4, loadPerCore: 0.2, memAvailGb: 8, memTotalGb: 16,
+      queued: 1, leases: [{ task_id: task.id }] };
+    let polls = 0;
+    const collect = async () => {
+      polls++;
+      return { dashboard: fakeSnapshot, readProject: projectReader({
+        at: polls, title: taskTitle, alive: new Set([instance.id]),
+        instances: [...Array.from({ length: 180 }, (_, i) => ({ ...instance, id: `hidden-agent-${i}`, project_key: other })), instance],
+        tasks: [...Array.from({ length: 300 }, (_, i) => ({ ...task, id: `hidden-task-${i}`, project_key: other })), task],
+        updates: new Map([[task.thread_id, { project_key: project, at: 18, text: "Ready from private-host on private-task" }]]),
+        hosts: [{ ...host, name: "unrelated.machine", leases: [{ task_id: "hidden-task-1" }] }, host],
+      }) };
+    };
+    const srv = await startUiServer({ port: 0, pollMs: 60_000, collect });
     try {
       const htmlRes = await fetch(srv.url);
       expect(htmlRes.status).toBe(200);
@@ -380,6 +399,43 @@ describe("3. Fleet diagnostics and heijunka ui HTTP/SSE server", () => {
       const text = new TextDecoder().decode(first.value);
       expect(text).toContain("data: ");
       expect(text).toContain('"hostsOnline":3');
+
+      const base = `${srv.url}/api/snapshot?project=${project}`;
+      const scoped = await (await fetch(base)).json() as ReturnType<ReturnType<typeof projectReader>>;
+      expect(scoped.project_key).toBe(project);
+      expect(scoped.instances).toHaveLength(1);
+      expect(scoped.tasks).toHaveLength(1);
+      expect(scoped.hosts).toEqual([]);
+      expect(scoped.instances[0]?.id).toMatch(/^A[0-9a-f]{12}$/);
+      expect(scoped.tasks[0]?.owner_id).toBe(scoped.instances[0]?.id);
+      expect(scoped.tasks[0]?.verifier_id).toBeNull();
+      expect(scoped.instances[0]?.active_task_id).toBe(scoped.tasks[0]?.id);
+      expect(JSON.stringify(scoped)).not.toMatch(/private-|hidden-|secret-model|live updates|latest_update|graph|brief|leases/);
+      const details = await (await fetch(base + "&capacity=1&details=1")).json() as typeof scoped;
+      expect(details.hosts).toHaveLength(1);
+      expect(details.hosts[0]?.busy).toBe(1);
+      expect(details.tasks[0]?.title).toBe(task.brief);
+      expect(details.tasks[0]?.latest_update?.text).toBe("Ready from [redacted] on [redacted]");
+      expect(details.instances[0]?.model).toBe("secret-model");
+      expect(JSON.stringify(details)).not.toMatch(/private-|unrelated.machine|hidden-|topProcs|leases/);
+      expect(await (await fetch(base.replace(project, "empty-00000000"))).json()).toEqual({ at: 1, project_key: "empty-00000000", instances: [], tasks: [], hosts: [] });
+      expect((await fetch(base.replace(project, ""))).status).toBe(400);
+      const signal = new AbortController();
+      try {
+        const stream = await fetch(`${srv.url}/api/events?project=${project}`, { signal: signal.signal });
+        const reader = stream.body!.getReader();
+        const read = async () => JSON.parse(new TextDecoder().decode((await reader.read()).value).trim().slice(6));
+        expect(await read()).toEqual(scoped);
+        expect(polls).toBe(1);
+        await (await fetch(base + "&refresh=1")).json();
+        expect(await read()).toEqual({ ...scoped, at: 2 });
+        expect(polls).toBe(2);
+      } finally {
+        signal.abort();
+      }
+      const crowded = await (await fetch(base.replace(project, other))).json() as typeof scoped;
+      expect(crowded.instances).toHaveLength(128);
+      expect(crowded.tasks).toHaveLength(256);
     } finally {
       srv.stop();
     }
@@ -393,6 +449,26 @@ describe("3. Fleet diagnostics and heijunka ui HTTP/SSE server", () => {
     expect(res.stressed).toBe(false);
     expect(res.changes).toHaveLength(0);
     expect(listGovernorRows(db, "worker-x64")).toHaveLength(0);
+  });
+
+  it("masks whole credentials before reducing opt-in titles, updates and model names", () => {
+    const scratchi = "scr_" + "t".repeat(44);
+    const bearer = "Bearer " + "v".repeat(16) + "/tail+value==";
+    expect(maskProjectCredentials(bearer)).toBe("[redacted]");
+    const brief = "x".repeat(65) + " " + scratchi;
+    const update = "u".repeat(289) + " " + bearer;
+    const read = projectReader({
+      at: 1, title: taskTitle, alive: new Set(), hosts: [],
+      instances: [{ project_key: "project", id: "one", role: "worker", harness: "codex", status: "running", last_seen: 1,
+        model: "m".repeat(67) + " " + scratchi }],
+      tasks: [{ project_key: "project", id: "task-one", status: "in_progress", created_at: 1, closed_at: null,
+        owner_id: "one", verifier_id: null, brief, thread_id: "thread" }],
+      updates: new Map([["thread", { project_key: "project", at: 1, text: update }]]),
+    });
+    const scoped = read({ project: "project", details: true, capacity: false });
+    expect(scoped.tasks[0]?.title).toBe("x".repeat(65) + " [redacted]");
+    expect(scoped.tasks[0]?.latest_update?.text).toBe("u".repeat(289) + " [redacted]");
+    expect(scoped.instances[0]?.model).toBe("m".repeat(67) + " [redacted]");
   });
 
   it("taskTitle turns raw task briefs into clean readable titles instead of ULID hashes", () => {
