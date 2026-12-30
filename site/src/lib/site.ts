@@ -1,7 +1,7 @@
 export const SITE = {
   url: "https://heijunka.ai",
   name: "heijunka",
-  version: "0.1.2",
+  version: "0.1.3",
   /** The date the docs, llms.txt and the Markdown twins last changed. The sitemap and JSON-LD read it. */
   updated: "2026-12-30",
   tagline: "Production leveling for AI coding agents.",

@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.4
       - run: bun install --frozen-lockfile
       - run: bun run check
         env:
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.4
       - run: bun install --frozen-lockfile
       - run: bun scripts/build-platforms.ts ${{ matrix.id }}
       - if: ${{ matrix.verify_native }}
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.4
       # Pure OIDC Trusted Publishing: omit registry-url and NODE_AUTH_TOKEN so npm uses GitHub OIDC.
       - uses: actions/setup-node@v7
         with:

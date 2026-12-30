@@ -936,7 +936,7 @@ export async function collectDashboardData(options: DashboardOptions = {}): Prom
 
   const dashboard: FleetDashboardSnapshot = {
     at: now,
-    version: options.version ?? "0.1.2",
+    version: options.version ?? "0.1.3",
     localHost: localHostName,
     fleet: {
       hostsOnline: online.length,

@@ -6,7 +6,7 @@
 
 import { flagString, parseArgs } from "./args.ts";
 
-const VERSION = "0.1.2";
+const VERSION = "0.1.3";
 
 const HELP = `heijunka ${VERSION}: multi-harness orchestration, cross-provider messaging, and live compute placement
 
